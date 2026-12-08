@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Play Snake — a smooth 60 FPS HTML5 arcade game with particle effects, synthesized sound effects, touch &amp; keyboard controls, pause/resume, and local high scores.">
+  <meta name="theme-color" content="#060914">
+  <title>Snake — 60 FPS Arcade Game</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/icons/favicon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <!-- Top Bar: Brand + Live HUD + Action Controls -->
+    <header class="game-header glass-panel">
+      <div class="brand-group">
+        <span class="brand-badge" aria-hidden="true">🐍</span>
+        <div>
+          <h1 class="game-title">SNAKE</h1>
+          <p class="game-subtitle">60 FPS Arcade Edition</p>
+        </div>
+      </div>
+
+      <div class="hud-stats" aria-live="polite">
+        <div class="stat-box">
+          <span class="stat-label">Score</span>
+          <strong class="stat-value" id="score-value">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">High Score</span>
+          <strong class="stat-value stat-value--accent" id="high-score-value">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Speed</span>
+          <strong class="stat-value" id="speed-value">1.0x</strong>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn btn--ghost"
+          id="sound-btn"
+          aria-pressed="true"
+          aria-label="Toggle sound effects"
+          title="Toggle Sound (M)"
+        >
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+          <span class="btn-label">SFX</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn--ghost"
+          id="pause-btn"
+          aria-label="Pause or resume game"
+          title="Pause / Resume (Space or P)"
+        >
+          <span id="pause-icon" aria-hidden="true">⏸</span>
+          <span class="btn-label" id="pause-text">Pause</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn--primary"
+          id="restart-btn"
+          aria-label="Restart game"
+          title="Restart (R)"
+        >
+          <span aria-hidden="true">↻</span>
+          <span class="btn-label">Restart</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Playable Canvas Stage -->
+    <section class="stage-section" aria-label="Snake game board">
+      <div class="board-frame glass-panel" id="board-frame">
+        <canvas
+          id="snake-canvas"
+          class="game-canvas"
+          width="600"
+          height="600"
+          aria-label="Snake arcade canvas. Use arrow keys, WASD, or touch controls to steer."
+        ></canvas>
+
+        <!-- Start / Ready Overlay -->
+        <div class="stage-overlay" id="start-overlay">
+          <div class="overlay-card">
+            <span class="overlay-tag">Ready to Play</span>
+            <h2 class="overlay-title">Neon Snake</h2>
+            <p class="overlay-text">
+              Collect glowing orbs to grow and build speed. Grab rare golden orbs for +30 bonus points!
+            </p>
+            <button type="button" class="btn btn--primary btn--lg" id="start-play-btn">
+              ▶ Start Game
+            </button>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div class="stage-overlay" id="pause-overlay" hidden>
+          <div class="overlay-card">
+            <span class="overlay-tag">Game Paused</span>
+            <h2 class="overlay-title">Take a Breather</h2>
+            <p class="overlay-text">Press Space, P, or tap Resume to jump right back in.</p>
+            <div class="overlay-actions">
+              <button type="button" class="btn btn--primary btn--lg" id="resume-btn">
+                ▶ Resume
+              </button>
+              <button type="button" class="btn btn--ghost btn--lg" id="pause-restart-btn">
+                ↻ Restart
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div class="stage-overlay stage-overlay--gameover" id="gameover-overlay" hidden>
+          <div class="overlay-card overlay-card--gameover">
+            <span class="overlay-tag overlay-tag--danger" id="gameover-badge">Game Over</span>
+            <h2 class="overlay-title" id="gameover-title">Collision Detected</h2>
+            <p class="overlay-text" id="gameover-reason">You hit the grid wall.</p>
+
+            <div class="gameover-summary">
+              <div class="summary-item">
+                <span>Final Score</span>
+                <strong id="final-score">0</strong>
+              </div>
+              <div class="summary-item">
+                <span>High Score</span>
+                <strong id="final-high-score">0</strong>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn--primary btn--lg" id="gameover-restart-btn">
+              ↻ Play Again
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls (D-Pad + Quick Hint) -->
+      <div class="mobile-controls" aria-label="Touch directional pad">
+        <div class="dpad-grid">
+          <button type="button" class="dpad-btn dpad-btn--up" data-dir="up" aria-label="Move Up">▲</button>
+          <button type="button" class="dpad-btn dpad-btn--left" data-dir="left" aria-label="Move Left">◀</button>
+          <button type="button" class="dpad-btn dpad-btn--down" data-dir="down" aria-label="Move Down">▼</button>
+          <button type="button" class="dpad-btn dpad-btn--right" data-dir="right" aria-label="Move Right">▶</button>
+        </div>
+        <p class="touch-hint">Tip: Swipe directly on the board or use the D-pad.</p>
+      </div>
+    </section>
+
+    <!-- Footer Controls Legend -->
+    <footer class="game-footer">
+      <div class="shortcut-list">
+        <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>WASD</kbd> Move</span>
+        <span><kbd>Space</kbd> / <kbd>P</kbd> Pause &amp; Resume</span>
+        <span><kbd>R</kbd> Restart</span>
+        <span><kbd>M</kbd> Mute SFX</span>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

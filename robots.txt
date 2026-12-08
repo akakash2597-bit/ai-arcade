@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://akakash2597-bit.github.io/ai-arcade/sitemap.xml

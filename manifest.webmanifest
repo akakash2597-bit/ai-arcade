@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "AI Arcade",
+  "short_name": "AI Arcade",
+  "description": "Play instant HTML5 browser games powered by adaptive AI opponents. Works offline with zero downloads.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060813",
+  "theme_color": "#00f0ff",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "assets/icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Play Neon Snake AI",
+      "short_name": "Snake",
+      "url": "./#play/neon-snake"
+    },
+    {
+      "name": "Play Cyber Pong",
+      "short_name": "Pong",
+      "url": "./#play/cyber-pong"
+    }
+  ]
+}
