@@ -7,6 +7,7 @@ import { GAMES } from '../data/games.js';
 import {
   getAllScores,
   getDailyChallengeProgress,
+  getFavorites,
   getProfile,
   getUniqueGamesPlayedCount,
   getUnlockedAchievements,
@@ -16,6 +17,7 @@ import { sound } from './sound.js';
 
 export function buildAchievementContext() {
   const profile = getProfile();
+  profile.favorites = getFavorites().map((f) => f.id);
   const scores = getAllScores();
   const maxScore = Math.max(0, ...Object.values(scores).map(Number));
   const daily = getTodaysChallenge(GAMES);

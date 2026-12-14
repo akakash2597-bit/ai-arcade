@@ -2,7 +2,7 @@
  * AI Arcade — Guest Player Profile Component
  */
 
-import { AVATAR_OPTIONS, getGameHistory, getProfile, updateProfile } from '../utils/storage.js';
+import { AVATAR_OPTIONS, getFavorites, getGameHistory, getProfile, updateProfile } from '../utils/storage.js';
 import { getAchievementSnapshots } from '../utils/achievementEngine.js';
 import { escapeHtml, formatDuration, formatRelativeTime } from '../utils/dom.js';
 import { t } from '../utils/i18n.js';
@@ -13,7 +13,8 @@ export function renderProfileSection(container, { games, onUpdateProfile, onPlay
   const achievements = getAchievementSnapshots();
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
   const hoursPlayed = (profile.totalPlaySeconds / 3600).toFixed(2);
-  const favoriteGames = games.filter((g) => profile.favorites.includes(g.id));
+  const favIds = new Set(getFavorites().map((f) => f.id));
+  const favoriteGames = games.filter((g) => favIds.has(g.id));
   const recentHistory = getGameHistory().slice(0, 5);
 
   container.innerHTML = `

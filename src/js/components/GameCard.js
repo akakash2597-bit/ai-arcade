@@ -2,12 +2,45 @@
  * AI Arcade — Reusable Game Card & Compact Card Renderers
  */
 
-import { escapeHtml, formatCompactNumber, formatRelativeTime } from '../utils/dom.js';
-import { getHighScore, isFavoriteGame } from '../utils/storage.js';
+import { escapeHtml, formatCompactNumber, formatRelativeTime, triggerRipple } from '../utils/dom.js';
+import { getHighScore, isFavorite } from '../utils/storage.js';
+
+export function createFavoriteButtonMarkup(game, isFav) {
+  return `
+    <button
+      type="button"
+      class="fav-btn btn-ripple"
+      data-fav-game="${escapeHtml(game.id)}"
+      aria-pressed="${isFav}"
+      aria-label="${isFav ? `Remove ${escapeHtml(game.title)} from favorites` : `Add ${escapeHtml(game.title)} to favorites`}"
+      title="${isFav ? 'Remove from favorites' : 'Add to favorites'}"
+    >
+      <span class="fav-btn__heart" aria-hidden="true">${isFav ? '♥' : '♡'}</span>
+      <span class="fav-btn__text">${isFav ? 'Favorited' : 'Favorite'}</span>
+    </button>
+  `;
+}
+
+export function syncFavoriteButtonState(gameId, isFav, { animate = true } = {}) {
+  document.querySelectorAll(`[data-fav-game="${CSS.escape(gameId)}"]`).forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(isFav));
+    const heart = btn.querySelector('.fav-btn__heart');
+    const text = btn.querySelector('.fav-btn__text');
+    if (heart) heart.textContent = isFav ? '♥' : '♡';
+    if (text) text.textContent = isFav ? 'Favorited' : 'Favorite';
+    btn.setAttribute('title', isFav ? 'Remove from favorites' : 'Add to favorites');
+
+    if (animate) {
+      btn.classList.remove('is-popping', 'is-unpopping');
+      void btn.offsetWidth;
+      btn.classList.add(isFav ? 'is-popping' : 'is-unpopping');
+    }
+  });
+}
 
 export function createGameCardMarkup(game, { highlightFeatured = false, showNewBadge = false } = {}) {
   const best = getHighScore(game.id);
-  const fav = isFavoriteGame(game.id);
+  const fav = isFavorite(game.id);
   const badges = [];
   if (showNewBadge || game.isNew) {
     badges.push('<span class="badge badge--new">✦ NEW</span>');
@@ -22,14 +55,7 @@ export function createGameCardMarkup(game, { highlightFeatured = false, showNewB
         <div class="game-card__art">${game.artSvg}</div>
         <div class="game-card__badges">
           <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">${badges.join('')}</div>
-          <button
-            type="button"
-            class="fav-btn"
-            data-fav-game="${escapeHtml(game.id)}"
-            aria-pressed="${fav}"
-            aria-label="${fav ? 'Remove from favorites' : 'Add to favorites'}"
-            title="${fav ? 'Remove Favorite' : 'Add to Favorites'}"
-          >${fav ? '♥' : '♡'}</button>
+          ${createFavoriteButtonMarkup(game, fav)}
         </div>
       </div>
 
@@ -80,14 +106,14 @@ export function createTrendingCardMarkup(game, rank) {
   `;
 }
 
-export function createRecentCardMarkup(game, playedAt) {
+export function createRecentCardMarkup(game, lastPlayed) {
   const best = getHighScore(game.id);
   return `
     <article class="trending-card glass">
       <span class="trending-rank" aria-hidden="true">↺</span>
       <div class="trending-info">
         <h3 class="trending-title">${escapeHtml(game.title)}</h3>
-        <div class="trending-meta">Played ${escapeHtml(formatRelativeTime(playedAt))} • Best: ${best} ${escapeHtml(game.scoreUnit)}</div>
+        <div class="trending-meta">Last played: ${escapeHtml(formatRelativeTime(lastPlayed))} • Best: ${best} ${escapeHtml(game.scoreUnit)}</div>
       </div>
       <button
         type="button"
@@ -95,7 +121,7 @@ export function createRecentCardMarkup(game, playedAt) {
         data-play-game="${escapeHtml(game.id)}"
         aria-label="Resume ${escapeHtml(game.title)}"
       >
-        Resume
+        Play Again
       </button>
     </article>
   `;
@@ -114,6 +140,7 @@ export function bindCardEvents(root, { onPlayGame, onToggleFavorite }) {
   root.querySelectorAll('[data-fav-game]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      triggerRipple(btn, e);
       onToggleFavorite?.(btn.getAttribute('data-fav-game'));
     });
   });

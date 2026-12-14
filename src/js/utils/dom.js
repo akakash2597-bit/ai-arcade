@@ -12,14 +12,39 @@ export function escapeHtml(str) {
 }
 
 export function formatRelativeTime(timestamp) {
-  const diffSec = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
+  const ts = Number(timestamp);
+  if (!Number.isFinite(ts) || ts <= 0) return 'Just now';
+
+  const now = Date.now();
+  const diffSec = Math.max(0, Math.floor((now - ts) / 1000));
   if (diffSec < 60) return 'Just now';
+
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) {
+    return mins === 1 ? '1 minute ago' : `${mins} minutes ago`;
+  }
+
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
+  if (hrs < 24) {
+    // Check if timestamp crossed midnight into yesterday while < 24h?
+    // Keep < 24h as hours unless calendar day differs by 1 and >= 12h, or simple standard thresholds:
+    const nowDay = new Date(now);
+    const tsDay = new Date(ts);
+    const startOfToday = new Date(nowDay.getFullYear(), nowDay.getMonth(), nowDay.getDate()).getTime();
+    const startOfTsDay = new Date(tsDay.getFullYear(), tsDay.getMonth(), tsDay.getDate()).getTime();
+    const calDays = Math.round((startOfToday - startOfTsDay) / 86400000);
+    if (calDays === 1 && hrs >= 12) return 'Yesterday';
+    return hrs === 1 ? '1 hour ago' : `${hrs} hours ago`;
+  }
+
+  const nowDay = new Date(now);
+  const tsDay = new Date(ts);
+  const startOfToday = new Date(nowDay.getFullYear(), nowDay.getMonth(), nowDay.getDate()).getTime();
+  const startOfTsDay = new Date(tsDay.getFullYear(), tsDay.getMonth(), tsDay.getDate()).getTime();
+  const days = Math.max(1, Math.round((startOfToday - startOfTsDay) / 86400000));
+
+  if (days === 1) return 'Yesterday';
+  return `${days} days ago`;
 }
 
 export function formatCompactNumber(num) {
@@ -46,4 +71,27 @@ export function showToast(message, { variant = 'default' } = {}) {
   setTimeout(() => {
     el.remove();
   }, 3400);
+}
+
+/**
+ * Triggers a lightweight ripple wave inside `.btn-ripple` elements while respecting reduced-motion settings.
+ */
+export function triggerRipple(button, event) {
+  if (!button) return;
+  if (document.documentElement.getAttribute('data-animations') === 'reduced') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+  const rect = button.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  const x = (event?.clientX ? event.clientX - rect.left : rect.width / 2) - size / 2;
+  const y = (event?.clientY ? event.clientY - rect.top : rect.height / 2) - size / 2;
+
+  const wave = document.createElement('span');
+  wave.className = 'btn-ripple-wave';
+  wave.style.width = `${size}px`;
+  wave.style.height = `${size}px`;
+  wave.style.left = `${x}px`;
+  wave.style.top = `${y}px`;
+  button.appendChild(wave);
+  wave.addEventListener('animationend', () => wave.remove(), { once: true });
 }

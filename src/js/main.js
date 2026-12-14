@@ -6,10 +6,9 @@ import { CATEGORIES, GAMES, getGameById } from './data/games.js';
 import { getTodaysChallenge } from './data/achievements.js';
 import { GAME_LOADERS } from './games/registry.js';
 import {
-  getRecentlyPlayed,
   getSettings,
   recordRecentlyPlayed,
-  toggleFavoriteGame,
+  toggleFavorite,
   updateDailyChallengeProgress
 } from './utils/storage.js';
 import { sound } from './utils/sound.js';
@@ -28,9 +27,11 @@ import {
   bindCardEvents,
   bindPlayTriggers,
   createGameCardMarkup,
-  createRecentCardMarkup,
-  createTrendingCardMarkup
+  createTrendingCardMarkup,
+  syncFavoriteButtonState
 } from './components/GameCard.js';
+import { renderContinuePlayingSection, resetContinuePlayingCache } from './components/ContinuePlayingSection.js';
+import { renderFavoritesSection, resetFavoritesCache } from './components/FavoritesSection.js';
 import { GameStage } from './components/GameModal.js';
 import { renderAchievementsSection } from './components/AchievementsSection.js';
 import { renderProfileSection } from './components/ProfileSection.js';
@@ -48,6 +49,7 @@ const state = {
 };
 
 const els = {
+  main: document.getElementById('main-content'),
   header: document.getElementById('site-header'),
   hero: document.getElementById('home'),
   daily: document.getElementById('daily-challenge-section'),
@@ -59,6 +61,7 @@ const els = {
   trending: document.getElementById('trending-section'),
   popularCats: document.getElementById('popular-categories-section'),
   recent: document.getElementById('recent-section'),
+  favorites: document.getElementById('favorites-section'),
   achievements: document.getElementById('achievements'),
   profile: document.getElementById('profile'),
   about: document.getElementById('about'),
@@ -92,6 +95,9 @@ function getFilteredGames() {
 }
 
 function scrollToSection(sectionId) {
+  if (els.main?.hasAttribute('data-searching') && sectionId !== 'home') {
+    searchApi?.clear?.();
+  }
   state.activeNav = sectionId;
   navApi?.setActive(sectionId);
   const target = document.getElementById(sectionId);
@@ -104,17 +110,25 @@ function scrollToSection(sectionId) {
 }
 
 function notifyAchievements() {
-  evaluateAchievements((ach) => {
+  const unlocked = evaluateAchievements((ach) => {
     showToast(`🏆 Achievement Unlocked: ${ach.title}`, { variant: 'achievement' });
   });
+  return unlocked;
 }
 
 function handleToggleFavorite(gameId) {
-  const added = toggleFavoriteGame(gameId);
+  const game = getGameById(gameId);
+  const added = toggleFavorite(game || gameId);
   sound.click();
-  showToast(added ? 'Added to Favorite Games ♥' : 'Removed from Favorites');
-  notifyAchievements();
-  refreshDynamicSections();
+  syncFavoriteButtonState(gameId, added, { animate: true });
+  showToast(added ? 'Added to My Favorites ♥' : 'Removed from Favorites');
+  const unlocked = notifyAchievements();
+  renderFavorites();
+  renderProfile();
+  if (unlocked.length > 0) {
+    renderHeroSection();
+    renderAchievements();
+  }
   return added;
 }
 
@@ -203,37 +217,33 @@ function renderTrending() {
 }
 
 function renderRecent() {
-  const recentEntries = getRecentlyPlayed()
-    .map((entry) => ({ ...entry, game: getGameById(entry.id) }))
-    .filter((entry) => Boolean(entry.game));
+  renderContinuePlayingSection(els.recent, {
+    getGameById,
+    onPlayGame: launchGame,
+    onToggleFavorite: handleToggleFavorite,
+    onCleared: () => {
+      showToast('Continue Playing history cleared');
+    }
+  });
+}
 
-  els.recent.innerHTML = `
-    <div class="container">
-      <div class="section-header">
-        <div>
-          <span class="section-kicker">Your Local Sessions</span>
-          <h2 id="recent-heading" class="section-title">${escapeHtml(t('recent_title'))}</h2>
-        </div>
-        <p class="section-subtitle">Pick up right where you left off — stored locally in your browser.</p>
-      </div>
-
-      ${recentEntries.length > 0 ? `
-        <div class="trending-grid">
-          ${recentEntries.map((entry) => createRecentCardMarkup(entry.game, entry.playedAt)).join('')}
-        </div>
-      ` : `
-        <div class="empty-state glass">
-          <h3 class="empty-state__title">No games played yet</h3>
-          <p>Launch any title and your recent sessions and personal bests will appear here automatically.</p>
-          <button type="button" class="btn btn--primary btn--sm" data-play-game="neon-snake" style="margin-top:0.9rem;">
-            Play Neon Snake AI
-          </button>
-        </div>
-      `}
-    </div>
-  `;
-
-  bindPlayTriggers(els.recent, launchGame);
+function renderFavorites() {
+  renderFavoritesSection(els.favorites, {
+    getGameById,
+    onPlayGame: launchGame,
+    onRemoved: (id) => {
+      syncFavoriteButtonState(id, false, { animate: true });
+      showToast('Removed from My Favorites');
+      renderProfile();
+      renderAchievements();
+    },
+    onCleared: () => {
+      GAMES.forEach((g) => syncFavoriteButtonState(g.id, false, { animate: false }));
+      showToast('My Favorites collection cleared');
+      renderProfile();
+      renderAchievements();
+    }
+  });
 }
 
 function renderAchievements() {
@@ -275,25 +285,18 @@ function renderNavbarSection() {
 
 function renderSearchSection() {
   searchApi = renderSearchBar(els.search, {
+    games: GAMES,
     query: state.searchQuery,
-    activeDifficulty: state.activeDifficulty,
-    activeTag: state.activeTag,
-    onSearch: (val) => {
-      state.searchQuery = val;
-      renderCatalog();
+    onSearchStateChange: (trimmed, isActive) => {
+      state.searchQuery = trimmed;
+      if (isActive) {
+        els.main?.setAttribute('data-searching', 'true');
+      } else {
+        els.main?.removeAttribute('data-searching');
+      }
     },
-    onSelectDifficulty: (diff) => {
-      state.activeDifficulty = diff;
-      sound.click();
-      renderSearchSection();
-      renderCatalog();
-    },
-    onSelectTag: (tag) => {
-      state.activeTag = tag;
-      sound.click();
-      renderSearchSection();
-      renderCatalog();
-    }
+    onPlayGame: launchGame,
+    onToggleFavorite: handleToggleFavorite
   });
 }
 
@@ -318,8 +321,22 @@ function renderCategoriesSection() {
     categories: CATEGORIES,
     games: GAMES,
     activeCategory: state.activeCategory,
+    activeDifficulty: state.activeDifficulty,
+    activeTag: state.activeTag,
     onSelect: (categoryId) => {
       state.activeCategory = categoryId;
+      sound.click();
+      renderCategoriesSection();
+      renderCatalog();
+    },
+    onSelectDifficulty: (diff) => {
+      state.activeDifficulty = diff;
+      sound.click();
+      renderCategoriesSection();
+      renderCatalog();
+    },
+    onSelectTag: (tag) => {
+      state.activeTag = tag;
       sound.click();
       renderCategoriesSection();
       renderCatalog();
@@ -334,6 +351,7 @@ function refreshDynamicSections() {
   renderCatalog();
   renderNewReleases();
   renderRecent();
+  renderFavorites();
   renderAchievements();
   renderProfile();
   navApi?.setSound(sound.isEnabled());
@@ -344,7 +362,8 @@ function resetFilters() {
   state.activeDifficulty = 'all';
   state.activeTag = 'all';
   state.searchQuery = '';
-  renderSearchSection();
+  els.main?.removeAttribute('data-searching');
+  searchApi?.clear?.();
   renderCategoriesSection();
   renderCatalog();
 }
@@ -394,7 +413,7 @@ function launchGame(gameId, targetChallengeScore = null) {
   }
   sound.click();
   trackEvent('game_launch', { gameId: game.id });
-  recordRecentlyPlayed(game.id);
+  recordRecentlyPlayed(game);
   notifyAchievements();
   refreshDynamicSections();
   history.replaceState(null, '', `#play/${game.id}`);
@@ -405,6 +424,8 @@ function launchGame(gameId, targetChallengeScore = null) {
 }
 
 function renderAll() {
+  resetContinuePlayingCache();
+  resetFavoritesCache();
   renderNavbarSection();
   renderHeroSection();
   renderDailySection();
@@ -425,6 +446,7 @@ function renderAll() {
     }
   });
   renderRecent();
+  renderFavorites();
   renderAchievements();
   renderProfile();
   renderAboutSection(els.about);
@@ -445,13 +467,36 @@ trackEvent('session_start');
 applySettings(getSettings());
 renderAll();
 
-// Keyboard Shortcuts
+// Keyboard Shortcuts (Ctrl+K, /, Esc, Pause)
 window.addEventListener('keydown', (e) => {
-  if (e.key === '/' && !els.dialog.open && document.activeElement?.tagName !== 'INPUT') {
+  if (els.dialog.open) {
+    if (e.key === 'p') {
+      stage.setPaused(!stage.paused);
+    }
+    return;
+  }
+
+  const isTypingInOtherInput =
+    document.activeElement?.tagName === 'INPUT' &&
+    document.activeElement?.id !== 'arcade-search-input';
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
+    document.getElementById('universal-search-section')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     searchApi?.focus();
-  } else if (e.key === 'p' && els.dialog.open) {
-    stage.setPaused(!stage.paused);
+    return;
+  }
+
+  if (e.key === '/' && !isTypingInOtherInput && document.activeElement?.tagName !== 'TEXTAREA') {
+    e.preventDefault();
+    document.getElementById('universal-search-section')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    searchApi?.focus();
+    return;
+  }
+
+  if (e.key === 'Escape' && searchApi?.getValue()?.trim()) {
+    e.preventDefault();
+    searchApi.clear();
   }
 });
 
@@ -474,6 +519,13 @@ function handleInitialHash() {
 }
 
 handleInitialHash();
+
+// Refresh relative timestamps when user returns to tab without rebuilding DOM
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    renderRecent();
+  }
+});
 
 // Register Offline PWA Service Worker
 if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {

@@ -36,6 +36,7 @@ export const GAMES = [
     controls: 'Arrow keys / WASD / Swipe or D-Pad',
     description: 'Outmaneuver a pathfinding AI rival snake on a glowing cyber grid while chaining high-value energy orbs.',
     tags: ['snake', 'arcade', 'ai', 'grid', 'retro'],
+    keywords: ['serpent', 'worm', 'endless', 'high score', 'bot', 'wasd', 'classic'],
     accent: '#00f0ff',
     secondary: '#8b5cf6',
     artSvg: `
@@ -73,6 +74,7 @@ export const GAMES = [
     controls: 'Mouse / Touch drag or W / S / Arrow keys',
     description: 'High-velocity neon rally against an adaptive neural paddle with spin physics and difficulty tiers.',
     tags: ['pong', 'ai', 'duel', 'paddle', 'retro'],
+    keywords: ['ping pong', 'tennis', 'versus', '1v1', 'rally', 'physics'],
     accent: '#8b5cf6',
     secondary: '#00f0ff',
     artSvg: `
@@ -101,6 +103,7 @@ export const GAMES = [
     controls: 'Move: Mouse / Touch / Arrows • Fire: Auto or Space',
     description: 'Pilot a vector starfighter through dynamic AI-paced asteroid swarms with plasma bursts and particle trails.',
     tags: ['space', 'shooter', 'asteroids', 'arcade', 'ai'],
+    keywords: ['spaceship', 'laser', 'starfighter', 'waves', 'galaga', 'action'],
     accent: '#ff2e93',
     secondary: '#00f0ff',
     artSvg: `
@@ -131,6 +134,7 @@ export const GAMES = [
     controls: 'Tap or click any cell to place X',
     description: 'Challenge an unbeatable Minimax neural solver or switch to Tactical mode for balanced strategic matches.',
     tags: ['tic tac toe', 'strategy', 'minimax', 'board', 'ai'],
+    keywords: ['noughts and crosses', 'xo', 'logic', 'turn based', 'puzzle'],
     accent: '#00f0ff',
     secondary: '#10b981',
     artSvg: `
@@ -165,6 +169,7 @@ export const GAMES = [
     controls: 'Click or tap cards to match cyber pairs',
     description: 'Decode encrypted cyber pairs in minimum moves. Chain consecutive matches to multiply your neural score.',
     tags: ['memory', 'puzzle', 'cards', 'brain', 'match'],
+    keywords: ['concentration', 'pairs', 'flip', 'training', 'casual', 'focus'],
     accent: '#8b5cf6',
     secondary: '#10b981',
     artSvg: `
@@ -198,6 +203,7 @@ export const GAMES = [
     controls: 'Tap or click glowing targets before decay',
     description: 'Test neural reaction speed in a 30-second precision burst. Targets shrink and accelerate as your streak climbs.',
     tags: ['reflex', 'aim', 'reaction', 'speed', 'ai'],
+    keywords: ['aim trainer', 'clicker', 'precision', 'fast', 'flick', 'timer'],
     accent: '#10b981',
     secondary: '#00f0ff',
     artSvg: `
