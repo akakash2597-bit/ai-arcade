@@ -465,6 +465,10 @@ function renderAll() {
 observeWebVitals();
 trackEvent('session_start');
 applySettings(getSettings());
+const initialSearchQuery = new URLSearchParams(window.location.search).get('q');
+if (initialSearchQuery && initialSearchQuery.trim()) {
+  state.searchQuery = initialSearchQuery.trim();
+}
 renderAll();
 
 // Keyboard Shortcuts (Ctrl+K, /, Esc, Pause)

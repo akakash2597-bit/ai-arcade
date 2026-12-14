@@ -2,7 +2,7 @@
  * AI Arcade — Offline Service Worker (Stale-While-Revalidate + App Shell Precache)
  */
 
-const CACHE_NAME = 'ai-arcade-v6';
+const CACHE_NAME = 'ai-arcade-v7';
 
 const CORE_ASSETS = [
   './',
@@ -15,6 +15,7 @@ const CORE_ASSETS = [
   './src/styles/components.css',
   './src/styles/games.css',
   './src/js/main.js',
+  './src/js/landing.js',
   './src/js/data/games.js',
   './src/js/data/achievements.js',
   './src/js/utils/dom.js',

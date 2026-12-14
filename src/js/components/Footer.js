@@ -2,7 +2,7 @@
  * AI Arcade — Footer Component
  */
 
-import { CATEGORIES } from '../data/games.js';
+import { CATEGORIES, GAMES } from '../data/games.js';
 import { escapeHtml } from '../utils/dom.js';
 
 export function renderFooter(container, { onNavigate, onSelectCategory }) {
@@ -43,12 +43,12 @@ export function renderFooter(container, { onNavigate, onSelectCategory }) {
         </div>
 
         <div>
-          <h3 class="footer-heading">Quick Keys</h3>
+          <h3 class="footer-heading">Game Guides</h3>
           <ul class="footer-list">
-            <li><code>/</code> Focus game search</li>
-            <li><code>Esc</code> Exit active game stage</li>
-            <li><code>Space</code> Pause / Fire in arcade games</li>
-            <li><code>WASD / Arrows</code> Move</li>
+            ${GAMES.map((game) => `
+              <li><a href="games/${escapeHtml(game.id)}/">${escapeHtml(game.title)}</a></li>
+            `).join('')}
+            <li><a href="games/snake/">60 FPS Snake</a></li>
           </ul>
         </div>
       </div>

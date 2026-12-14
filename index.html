@@ -20,19 +20,21 @@
   <meta name="theme-color" content="#060813">
   <meta name="color-scheme" content="dark">
   <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://akakash2597-bit.github.io/ai-arcade/">
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://akakash2597-bit.github.io/ai-arcade/">
   <meta property="og:title" content="AI Arcade — Instant Browser Games &amp; Adaptive AI Challenges">
   <meta property="og:description" content="Fast, zero-reload HTML5 gaming portal with adaptive AI rivals, glassmorphism UI, and local high-score tracking.">
-  <meta property="og:image" content="assets/images/og-preview.svg">
+  <meta property="og:image" content="https://akakash2597-bit.github.io/ai-arcade/assets/images/og-preview.svg">
   <meta property="og:site_name" content="AI Arcade">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="AI Arcade — Instant Browser Games">
   <meta name="twitter:description" content="Launch HTML5 arcade, puzzle, strategy, and AI duel games instantly without page reloads.">
-  <meta name="twitter:image" content="assets/images/og-preview.svg">
+  <meta name="twitter:image" content="https://akakash2597-bit.github.io/ai-arcade/assets/images/og-preview.svg">
 
   <!-- Icons & PWA -->
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
@@ -51,9 +53,10 @@
     "@type": "WebSite",
     "name": "AI Arcade",
     "description": "Instant-play HTML5 browser game platform with adaptive AI opponents.",
+    "url": "https://akakash2597-bit.github.io/ai-arcade/",
     "potentialAction": {
       "@type": "SearchAction",
-      "target": "#games?q={search_term_string}",
+      "target": "https://akakash2597-bit.github.io/ai-arcade/?q={search_term_string}",
       "query-input": "required name=search_term_string"
     }
   }
@@ -141,7 +144,21 @@
   </main>
 
   <!-- Footer -->
-  <footer id="site-footer" class="site-footer" role="contentinfo"></footer>
+  <footer id="site-footer" class="site-footer" role="contentinfo">
+    <noscript>
+      <div class="container">
+        <p>Play AI Arcade games:
+          <a href="games/neon-snake/">Neon Snake AI</a> |
+          <a href="games/cyber-pong/">Cyber Pong</a> |
+          <a href="games/asteroid-blaster/">Asteroid Blaster</a> |
+          <a href="games/quantum-ttt/">Quantum Tic-Tac-Toe</a> |
+          <a href="games/memory-matrix/">Neon Memory Matrix</a> |
+          <a href="games/reflex-pulse/">Reflex Pulse Lab</a> |
+          <a href="games/snake/">60 FPS Snake</a>
+        </p>
+      </div>
+    </noscript>
+  </footer>
 
   <!-- Instant Zero-Reload Game Stage Dialog -->
   <dialog id="game-stage-dialog" class="game-stage-dialog" aria-labelledby="stage-game-title" aria-modal="true">
