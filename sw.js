@@ -2,7 +2,7 @@
  * AI Arcade — Offline Service Worker (Stale-While-Revalidate + App Shell Precache)
  */
 
-const CACHE_NAME = 'ai-arcade-v7';
+const CACHE_NAME = 'ai-arcade-v8';
 
 const CORE_ASSETS = [
   './',
@@ -41,7 +41,8 @@ const CORE_ASSETS = [
   './src/js/components/SettingsModal.js',
   './src/js/components/AboutSection.js',
   './src/js/components/Footer.js',
-  './src/js/games/registry.js'
+  './src/js/games/registry.js',
+  './src/js/games/shared/engine.js'
 ];
 
 self.addEventListener('install', (event) => {

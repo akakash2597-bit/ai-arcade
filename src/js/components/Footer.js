@@ -45,7 +45,7 @@ export function renderFooter(container, { onNavigate, onSelectCategory }) {
         <div>
           <h3 class="footer-heading">Game Guides</h3>
           <ul class="footer-list">
-            ${GAMES.map((game) => `
+            ${GAMES.slice(0, 7).map((game) => `
               <li><a href="games/${escapeHtml(game.id)}/">${escapeHtml(game.title)}</a></li>
             `).join('')}
             <li><a href="games/snake/">60 FPS Snake</a></li>

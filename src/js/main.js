@@ -141,7 +141,7 @@ function renderFeatured() {
 }
 
 function renderNewReleases() {
-  const newGames = GAMES.filter((g) => g.isNew);
+  const newGames = GAMES.filter((g) => g.isNew).slice(0, 6);
   els.newReleases.innerHTML = `
     <div class="container">
       <div class="section-header">
@@ -198,7 +198,7 @@ function renderCatalog() {
 }
 
 function renderTrending() {
-  const trendingGames = [...GAMES].sort((a, b) => a.trendingRank - b.trendingRank);
+  const trendingGames = [...GAMES].sort((a, b) => a.trendingRank - b.trendingRank).slice(0, 6);
   els.trending.innerHTML = `
     <div class="container">
       <div class="section-header">

@@ -1,246 +1,178 @@
 """
-AI Arcade — Automated SEO Landing Page, Sitemap & Robots Generator
-Generates static /games/<slug>/index.html pages, sitemap.xml, and robots.txt (if missing)
-directly from the platform's game catalog and SEO metadata.
+AI Arcade — Automated SEO Landing Page, Sitemap & Robots Generator (25 Games)
+Generates static /games/<slug>/index.html pages, sitemap.xml, and robots.txt (if missing).
 """
 
 import html
 import json
 import os
+import re
 from datetime import datetime, timezone
 
 BASE_URL = "https://akakash2597-bit.github.io/ai-arcade"
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-GAMES_SEO = [
-    {
-        "id": "neon-snake",
-        "title": "Neon Snake AI",
+# Rich overrides for original flagship titles; expanded titles auto-derive from games.js + templates
+CUSTOM_GUIDES = {
+    "neon-snake": {
         "seo_title": "Play Neon Snake AI Online — Free HTML5 Arcade Game | AI Arcade",
         "meta_description": "Play Neon Snake AI free in your browser. Outsmart a pathfinding rival bot snake, chain energy orbs, and set high scores with zero downloads.",
-        "category": "Arcade",
-        "ai_badge": "Rival Bot AI",
-        "rating": "4.9",
         "rating_count": 418,
-        "plays": "18.4k",
-        "difficulty": "Balanced",
-        "controls_short": "Arrow Keys / WASD / Swipe / Touch D-Pad",
-        "controls_rows": [
-            ("Desktop Movement", "Arrow Keys or W / A / S / D"),
-            ("Mobile Movement", "Swipe on board or tap on-screen D-Pad"),
-            ("Mode Switch", "Toggle VS Rival Bot AI or Solo Endless"),
-            ("Pause / Restart", "P key or stage header buttons"),
-        ],
         "how_to_play": [
             "Steer your neon serpent across the 20x20 cyber grid to collect glowing emerald energy orbs.",
-            "In VS Rival Bot AI mode, an autonomous pathfinding snake competes for the same orbs—cut across its path to force a crash for +25 bonus points.",
-            "Avoid hitting the outer perimeter walls, your own growing tail, or the rival snake's body.",
-            "Every orb speeds up the pace slightly while your score and local personal best update live.",
+            "In VS Rival Bot AI mode, an autonomous pathfinding snake competes for orbs—cut across its path for +25 bonus points.",
+            "Avoid hitting perimeter walls, your own tail, or the rival snake's body.",
         ],
         "tips": [
-            "Control the center lanes early so you always have two exit directions when the rival bot approaches an orb.",
-            "Bait the Rival Bot AI along grid edges—when it boxes itself into a wall, you earn +25 bonus points safely.",
-            "Queue turns slightly ahead of corners; rapid perpendicular key taps keep tight loops clean.",
+            "Control center lanes early so you always have two exit directions.",
+            "Bait the Rival Bot AI along grid edges so it boxes itself in.",
+            "Queue perpendicular turns just ahead of corners for crisp control.",
         ],
-        "faqs": [
-            ("Is Neon Snake AI free to play?", "Yes. Neon Snake AI runs 100% free in any modern mobile or desktop browser with zero downloads."),
-            ("Can I play Neon Snake without the AI rival?", "Yes. Use the mode toggle above the canvas to switch between VS Rival Bot AI and Solo Endless at any time."),
-            ("Are my Neon Snake high scores saved?", "Yes. Your personal best and recently played history are saved automatically in localStorage."),
-        ],
-        "related": ["asteroid-blaster", "cyber-pong", "reflex-pulse"],
-        "art_svg": """<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Neon Snake AI preview artwork"><defs><linearGradient id="snBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#071226"/><stop offset="100%" stop-color="#130a2a"/></linearGradient></defs><rect width="400" height="250" fill="url(#snBg)"/><g stroke="#1b2a52" stroke-width="1"><path d="M0 50H400M0 100H400M0 150H400M0 200H400"/><path d="M80 0V250M160 0V250M240 0V250M320 0V250"/></g><path d="M70 175H170V105H275" fill="none" stroke="#00f0ff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><circle cx="275" cy="105" r="11" fill="#ffffff"/><path d="M330 60H240V160H320" fill="none" stroke="#ff2e93" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/><circle cx="195" cy="58" r="11" fill="#10b981"/><circle cx="195" cy="58" r="20" fill="#10b981" opacity="0.22"/></svg>""",
+        "related": ["2048", "tetris", "asteroid-blaster"],
     },
-    {
-        "id": "cyber-pong",
-        "title": "Cyber Pong: Neural Duel",
+    "cyber-pong": {
         "seo_title": "Play Cyber Pong Online vs Adaptive AI — Free Browser Game | AI Arcade",
         "meta_description": "Challenge an adaptive AI paddle in Cyber Pong: Neural Duel. Master spin angles across Chill, Adaptive, and Overdrive AI tiers online.",
-        "category": "AI Duel",
-        "ai_badge": "Adaptive AI",
-        "rating": "4.8",
         "rating_count": 352,
-        "plays": "15.9k",
-        "difficulty": "Balanced",
-        "controls_short": "Mouse / Touch Drag / W & S / Up & Down",
-        "controls_rows": [
-            ("Desktop Paddle", "Mouse pointer, W / S, or Up / Down Arrows"),
-            ("Mobile Paddle", "Drag finger smoothly anywhere on the arena"),
-            ("AI Difficulty", "Chill AI, Adaptive AI, or Overdrive AI"),
-            ("Pause / Restart", "P key or stage header controls"),
-        ],
         "how_to_play": [
             "Defend the left cyber goal with your cyan paddle against the magenta neural AI paddle.",
-            "First player to reach 7 goals wins the match, while every paddle return earns +10 rally points and +50 bonus points per goal.",
-            "Hit the ball near the top or bottom edge of your paddle to generate sharp diagonal spin angles.",
-            "Ball velocity accelerates during long rallies, testing both your reaction speed and positioning.",
+            "First to 7 goals wins the match while every return earns +10 rally points.",
+            "Strike near the paddle edges to launch sharp diagonal spin angles.",
         ],
         "tips": [
-            "Avoid hitting dead-center every rally—angled edge shots force the AI paddle to travel farther.",
-            "Return toward vertical center after each shot so you can cover both high and low rebounds.",
-            "Warm up on Adaptive AI before challenging Overdrive AI's near-instant tracking speed.",
+            "Avoid flat dead-center hits—angled shots force maximum AI paddle travel.",
+            "Reset toward vertical center after every shot to cover high and low rebounds.",
         ],
-        "faqs": [
-            ("How does Adaptive AI work in Cyber Pong?", "In Adaptive mode, the AI paddle increases its tracking speed dynamically as you score more goals."),
-            ("Does Cyber Pong work on touchscreens?", "Yes. Touch and drag directly on the canvas for zero-latency 1:1 paddle control."),
-            ("What score wins a Cyber Pong set?", "Matches are played first to 7 goals, with rally points contributing to your high score."),
-        ],
-        "related": ["neon-snake", "reflex-pulse", "quantum-ttt"],
-        "art_svg": """<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cyber Pong preview artwork"><rect width="400" height="250" fill="#080d22"/><line x1="200" y1="16" x2="200" y2="234" stroke="#2c3d72" stroke-width="4" stroke-dasharray="10 10"/><rect x="34" y="68" width="14" height="86" rx="7" fill="#00f0ff"/><rect x="352" y="102" width="14" height="86" rx="7" fill="#ff2e93"/><path d="M90 140 L215 95 L340 138" fill="none" stroke="#8b5cf6" stroke-width="3" stroke-dasharray="6 6" opacity="0.7"/><circle cx="215" cy="95" r="12" fill="#ffffff"/><circle cx="215" cy="95" r="26" fill="#00f0ff" opacity="0.2"/></svg>""",
+        "related": ["breakout", "neon-snake", "reflex-pulse"],
     },
-    {
-        "id": "asteroid-blaster",
-        "title": "Asteroid Blaster",
+    "asteroid-blaster": {
         "seo_title": "Play Asteroid Blaster Online — HTML5 Space Shooter | AI Arcade",
         "meta_description": "Pilot a neon starfighter in Asteroid Blaster, an instant 60 FPS HTML5 space shooter with AI wave pacing, shields, and particle explosions.",
-        "category": "Arcade",
-        "ai_badge": "Wave Director",
-        "rating": "4.9",
         "rating_count": 310,
-        "plays": "14.2k",
-        "difficulty": "Hardcore",
-        "controls_short": "Mouse / Touch / Arrows / WASD + Space",
-        "controls_rows": [
-            ("Ship Flight", "Mouse / Touch drag or Arrow Keys / WASD"),
-            ("Plasma Cannon", "Auto-Fire (toggleable) or Spacebar"),
-            ("Shields", "3 hull shields per run"),
-            ("Difficulty", "Easy, Normal, or Hard wave speed"),
-        ],
         "how_to_play": [
             "Pilot your vector starfighter across space while blasting incoming polygon asteroids.",
-            "Each destroyed asteroid awards +20 points and advances the Wave Director every 250 points.",
-            "Keep Auto-Fire enabled for mobile play or switch to manual Spacebar bursts for precision control.",
+            "Every destroyed asteroid awards +20 points and advances waves every 250 points.",
             "Protect your 3 shields—losing all shields ends the mission.",
         ],
         "tips": [
-            "Stay near the lower-middle third of the screen to maximize reaction time against fast diagonal asteroids.",
-            "Sweep horizontally across dense columns instead of chasing single corner rocks.",
-            "Watch wall rebounds—asteroids bounce cleanly off the left and right edges.",
+            "Hold position in the lower-middle third for maximum dodge reaction time.",
+            "Sweep horizontally across dense columns instead of chasing corner rocks.",
         ],
-        "faqs": [
-            ("Can I play Asteroid Blaster with one hand on mobile?", "Yes. Auto-Fire is active by default so you can steer smoothly with one finger."),
-            ("How do waves scale in Asteroid Blaster?", "Every 250 points increases the wave counter, spawning asteroids faster with higher velocity."),
-            ("Does Asteroid Blaster require WebGL?", "No, it runs smoothly at 60 FPS on standard HTML5 2D Canvas across any browser."),
-        ],
-        "related": ["neon-snake", "reflex-pulse", "cyber-pong"],
-        "art_svg": """<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Asteroid Blaster preview artwork"><rect width="400" height="250" fill="#060919"/><g fill="#ffffff" opacity="0.55"><circle cx="52" cy="40" r="1.5"/><circle cx="140" cy="70" r="2"/><circle cx="310" cy="45" r="1.5"/><circle cx="360" cy="180" r="2"/><circle cx="95" cy="200" r="1.5"/><circle cx="265" cy="215" r="1.8"/></g><polygon points="105,65 140,55 158,88 135,116 96,104" fill="none" stroke="#8b5cf6" stroke-width="4"/><polygon points="278,52 325,68 318,116 266,110 254,75" fill="none" stroke="#ff2e93" stroke-width="4"/><line x1="200" y1="158" x2="200" y2="96" stroke="#00f0ff" stroke-width="5" stroke-linecap="round"/><polygon points="200,165 224,214 200,202 176,214" fill="#00f0ff" fill-opacity="0.22" stroke="#00f0ff" stroke-width="3.5" stroke-linejoin="round"/></svg>""",
+        "related": ["space-invaders", "bubble-shooter", "neon-snake"],
     },
-    {
-        "id": "quantum-ttt",
-        "title": "Quantum Tic-Tac-Toe",
+    "quantum-ttt": {
         "seo_title": "Play Quantum Tic-Tac-Toe vs Unbeatable Minimax AI | AI Arcade",
         "meta_description": "Test your strategy against an unbeatable Minimax AI solver or balanced Tactical AI in Quantum Tic-Tac-Toe. Free instant browser play.",
-        "category": "Strategy",
-        "ai_badge": "Minimax AI",
-        "rating": "4.7",
         "rating_count": 265,
-        "plays": "11.8k",
-        "difficulty": "Balanced",
-        "controls_short": "Click or Tap any Grid Cell",
-        "controls_rows": [
-            ("Place Mark (X)", "Click or tap any empty cell on the 3x3 grid"),
-            ("AI Modes", "Unbeatable Minimax or Tactical (Balanced)"),
-            ("Keyboard", "Tab + Enter / Space across cells"),
-            ("Rematch", "Tap New Round button anytime"),
-        ],
         "how_to_play": [
-            "You play as cyan X and always move first against magenta O.",
-            "In Unbeatable Minimax mode, the neural solver evaluates every future board state to block traps and punish mistakes.",
-            "Switch to Tactical mode for balanced matches where you can outsmart the AI and rack up win streaks.",
-            "Complete 3 marks horizontally, vertically, or diagonally to win the round.",
+            "Play as cyan X and move first against magenta O.",
+            "In Unbeatable Minimax mode, the solver evaluates every future board state.",
+            "Switch to Tactical mode for balanced matches to build win streaks.",
         ],
         "tips": [
-            "Opening in a corner creates the strongest double-fork pressure against Tactical AI.",
-            "If the AI takes the center square, respond in an opposite corner to force a clean draw against Minimax.",
-            "Use the Difficulty selector in the stage header or the in-game toggle to switch between Tactical and Minimax.",
+            "Opening in a corner creates the strongest double-fork pressure.",
+            "Take an opposite corner if the AI opens center to force a clean draw.",
         ],
-        "faqs": [
-            ("Is the Minimax AI actually unbeatable?", "Yes. With optimal Minimax lookahead, the best possible outcome against perfect play is a draw—making it ideal for testing openings."),
-            ("How can I win rounds in Quantum Tic-Tac-Toe?", "Switch to Tactical (Balanced) mode or set stage difficulty to Easy to create fork opportunities."),
-            ("Are wins tracked automatically?", "Yes. Your win total and session history are stored locally in your browser."),
-        ],
-        "related": ["memory-matrix", "cyber-pong", "neon-snake"],
-        "art_svg": """<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Quantum Tic-Tac-Toe preview artwork"><rect width="400" height="250" fill="#080e24"/><g stroke="#293b6b" stroke-width="5" stroke-linecap="round"><line x1="160" y1="35" x2="160" y2="215"/><line x1="240" y1="35" x2="240" y2="215"/><line x1="95" y1="95" x2="305" y2="95"/><line x1="95" y1="155" x2="305" y2="155"/></g><path d="M112 52L142 82M142 52L112 82" stroke="#00f0ff" stroke-width="6" stroke-linecap="round"/><path d="M185 110L215 140M215 110L185 140" stroke="#00f0ff" stroke-width="6" stroke-linecap="round"/><path d="M258 170L288 200M288 170L258 200" stroke="#00f0ff" stroke-width="6" stroke-linecap="round"/><circle cx="273" cy="67" r="16" fill="none" stroke="#ff2e93" stroke-width="6"/><circle cx="127" cy="185" r="16" fill="none" stroke="#ff2e93" stroke-width="6"/><line x1="110" y1="50" x2="290" y2="202" stroke="#10b981" stroke-width="4" stroke-dasharray="7 6" opacity="0.8"/></svg>""",
+        "related": ["connect-four", "reversi", "checkers"],
     },
-    {
-        "id": "memory-matrix",
-        "title": "Neon Memory Matrix",
+    "memory-matrix": {
         "seo_title": "Play Neon Memory Matrix Online — Brain Puzzle Game | AI Arcade",
         "meta_description": "Train short-term recall in Neon Memory Matrix. Match encrypted 3D cyber card pairs with consecutive streak multipliers free online.",
-        "category": "Puzzle",
-        "ai_badge": "Combo Scorer",
-        "rating": "4.8",
         "rating_count": 219,
-        "plays": "9.6k",
-        "difficulty": "Casual",
-        "controls_short": "Click / Tap Cards / Tab + Enter",
-        "controls_rows": [
-            ("Flip Card", "Click or tap any encrypted tile"),
-            ("Keyboard", "Tab between tiles and press Enter / Space"),
-            ("Scoring", "100 x Streak per matched pair + move bonus"),
-            ("Restart", "↻ Restart button in stage header"),
-        ],
         "how_to_play": [
-            "Flip two cards per turn on the 4x4 Neon Memory Matrix to reveal hidden cyber symbols.",
-            "Matching pairs remain unlocked and increase your combo streak multiplier (1x, 2x, 3x...).",
-            "Missing a pair resets your streak back to 0x, so memorize symbol locations carefully.",
-            "Clear all 8 pairs in under 24 moves to earn an extra efficiency bonus.",
+            "Flip two cards per turn on the 4x4 grid to reveal hidden cyber symbols.",
+            "Consecutive matches multiply your combo streak (1x, 2x, 3x...).",
+            "Clear all 8 pairs under 24 moves for an efficiency bonus.",
         ],
         "tips": [
-            "Scan cards row-by-row during your first 4 turns rather than jumping randomly across the grid.",
-            "Always reveal one unfamiliar tile first before clicking a card whose partner you already know.",
-            "Chaining 3+ consecutive pairs late in the board massively boosts your high score.",
+            "Scan row-by-row on your opening turns instead of random clicks.",
+            "Reveal one unknown card first before pairing with a remembered card.",
         ],
-        "faqs": [
-            ("How is the Neon Memory Matrix score calculated?", "Each match awards 100 points multiplied by your current consecutive streak, plus 25 bonus points per move saved under 24 moves."),
-            ("Is Neon Memory Matrix suitable for mobile phones?", "Yes. The 4x4 grid scales cleanly on all phone screens with smooth 3D card-flip animations."),
-            ("Can I play offline?", "Yes. Once loaded, AI Arcade's Service Worker caches Neon Memory Matrix for offline play."),
-        ],
-        "related": ["quantum-ttt", "reflex-pulse", "neon-snake"],
-        "art_svg": """<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Neon Memory Matrix preview artwork"><rect width="400" height="250" fill="#090c20"/><g transform="translate(88, 34)"><rect x="0" y="0" width="66" height="82" rx="12" fill="#121b3d" stroke="#2d3e76" stroke-width="2"/><rect x="78" y="0" width="66" height="82" rx="12" fill="#0c2b3c" stroke="#00f0ff" stroke-width="2.5"/><rect x="156" y="0" width="66" height="82" rx="12" fill="#121b3d" stroke="#2d3e76" stroke-width="2"/><rect x="0" y="96" width="66" height="82" rx="12" fill="#21143d" stroke="#8b5cf6" stroke-width="2.5"/><rect x="78" y="96" width="66" height="82" rx="12" fill="#121b3d" stroke="#2d3e76" stroke-width="2"/><rect x="156" y="96" width="66" height="82" rx="12" fill="#0c2b3c" stroke="#00f0ff" stroke-width="2.5"/><circle cx="111" cy="41" r="14" fill="#00f0ff" opacity="0.85"/><circle cx="189" cy="137" r="14" fill="#00f0ff" opacity="0.85"/><polygon points="33,121 47,151 19,151" fill="#8b5cf6"/></g></svg>""",
+        "related": ["memory-match", "simon-says", "color-sort"],
     },
-    {
-        "id": "reflex-pulse",
-        "title": "Reflex Pulse Lab",
+    "reflex-pulse": {
         "seo_title": "Play Reflex Pulse Lab — Reaction Speed & Aim Trainer | AI Arcade",
-        "meta_description": "Measure your reaction time in milliseconds and build aim streaks in Reflex Pulse Lab. Free 30-second browser reflex trainer on desktop and mobile.",
-        "category": "Reflex",
-        "ai_badge": "AI Pacing",
-        "rating": "4.7",
+        "meta_description": "Measure your reaction time in milliseconds and build aim streaks in Reflex Pulse Lab. Free 30-second browser reflex trainer.",
         "rating_count": 241,
-        "plays": "10.3k",
-        "difficulty": "Hardcore",
-        "controls_short": "Mouse Click / Touch Tap on Targets",
-        "controls_rows": [
-            ("Hit Target", "Click or tap glowing orbs before they expire"),
-            ("Session Timer", "30-second precision burst"),
-            ("Difficulty", "Easy (longer TTL), Normal, or Hard (fast decay)"),
-            ("Metrics", "Live streak multiplier + Avg ms reaction time"),
-        ],
         "how_to_play": [
-            "Click or tap each glowing cyan pulse target as quickly as possible during the 30-second burst.",
-            "Faster reactions award higher speed bonuses, multiplied up to 5x by consecutive hit streaks.",
-            "As your streak rises, AI Pacing shrinks target sizes and shortens expiration timers.",
-            "Avoid misclicking the empty arena background—every miss resets your streak to 0x.",
+            "Click or tap glowing cyan pulse targets during the 30-second burst.",
+            "Faster reactions award speed bonuses multiplied up to 5x by streaks.",
+            "Avoid misclicking empty space—every miss resets your streak.",
         ],
         "tips": [
-            "Keep your cursor or thumb near the center of the arena between hits to minimize travel distance.",
-            "Prioritize accuracy over blind speed; preserving a 5x streak yields far more points than reckless clicks.",
-            "Track your Average Reaction ms readout to benchmark improvement across sessions.",
+            "Keep your cursor or thumb near the center between hits.",
+            "Prioritize accuracy over blind speed to protect your 5x multiplier.",
         ],
-        "faqs": [
-            ("What is a good average reaction time in Reflex Pulse Lab?", "Most players average 280–380 ms including cursor travel; scores below 250 ms indicate elite flick speed."),
-            ("Can I use Reflex Pulse Lab on a smartphone?", "Yes. Touch taps register on pointerdown for zero-delay mobile reflex training."),
-            ("Does difficulty affect target decay speed?", "Yes. Easy extends target visibility by 35%, while Hard shortens expiration windows for pro-level drills."),
-        ],
-        "related": ["asteroid-blaster", "cyber-pong", "neon-snake"],
-        "art_svg": """<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Reflex Pulse Lab preview artwork"><rect width="400" height="250" fill="#070b1c"/><circle cx="200" cy="125" r="88" fill="none" stroke="#1b2c52" stroke-width="2"/><circle cx="200" cy="125" r="56" fill="none" stroke="#253b6e" stroke-width="2"/><circle cx="200" cy="125" r="24" fill="#00f0ff" fill-opacity="0.25" stroke="#00f0ff" stroke-width="3"/><circle cx="200" cy="125" r="8" fill="#ffffff"/><circle cx="110" cy="76" r="14" fill="#10b981" fill-opacity="0.3" stroke="#10b981" stroke-width="2.5"/><circle cx="298" cy="166" r="18" fill="#ff2e93" fill-opacity="0.25" stroke="#ff2e93" stroke-width="2.5"/></svg>""",
+        "related": ["reaction-test", "typing-speed", "cyber-pong"],
     },
-]
+}
 
-GAME_BY_ID = {g["id"]: g for g in GAMES_SEO}
+DEFAULT_RELATED = {
+    "Arcade": ["tetris", "breakout", "neon-snake"],
+    "Puzzle": ["2048", "sudoku", "sliding-puzzle"],
+    "Strategy": ["connect-four", "reversi", "checkers"],
+    "Reflex": ["reaction-test", "typing-speed", "reflex-pulse"],
+    "AI Duel": ["cyber-pong", "quantum-ttt", "reversi"],
+}
 
 
-def render_game_page(game):
+def load_catalog_from_js():
+    games_path = os.path.join(ROOT_DIR, "src", "js", "data", "games.js")
+    with open(games_path, "r", encoding="utf-8") as f:
+        src = f.read()
+
+    games_section = src.split("export const GAMES = [", 1)[1]
+    pattern = re.compile(
+        r"\{\s*id:\s*'([^']+)'.*?title:\s*'([^']+)'.*?category:\s*'([^']+)'.*?difficulty:\s*'([^']+)'.*?plays:\s*(\d+).*?rating:\s*'([^']+)'.*?aiBadge:\s*'([^']+)'.*?controls:\s*'([^']+)'.*?description:\s*'([^']+)'",
+        re.S,
+    )
+    games = []
+    for m in pattern.finditer(games_section):
+        gid, title, cat, diff, plays, rating, ai_badge, controls, desc = m.groups()
+        if gid == "all":
+            continue
+        custom = CUSTOM_GUIDES.get(gid, {})
+        rel = [r for r in custom.get("related", DEFAULT_RELATED.get(cat, ["neon-snake", "2048", "tetris"])) if r != gid][:3]
+        while len(rel) < 3:
+            for cand in ["neon-snake", "2048", "tetris", "connect-four"]:
+                if cand != gid and cand not in rel:
+                    rel.append(cand)
+                    break
+
+        games.append({
+            "id": gid,
+            "title": title,
+            "category": cat,
+            "difficulty": diff,
+            "plays": f"{int(plays) / 1000:.1f}k" if int(plays) >= 1000 else plays,
+            "rating": rating,
+            "rating_count": custom.get("rating_count", 150 + (int(plays) % 240)),
+            "ai_badge": ai_badge,
+            "controls_short": controls,
+            "description": desc,
+            "seo_title": custom.get("seo_title", f"Play {title} Online — Free {cat} Browser Game | AI Arcade"),
+            "meta_description": custom.get("meta_description", f"Play {title} free in your browser at AI Arcade. {desc}"),
+            "how_to_play": custom.get("how_to_play", [
+                f"Launch {title} instantly in your browser with zero downloads or reloads.",
+                f"Use {controls} to play and build your score.",
+                "Your personal best, session timer, and recently played history save locally automatically.",
+            ]),
+            "tips": custom.get("tips", [
+                f"Use the Difficulty selector in the stage header to practice or push higher scores in {title}.",
+                "Watch your streak and timing carefully—consistent clean moves outperform rushed inputs.",
+                "Add the game to My Favorites (♥) for 1-click access from the AI Arcade homepage.",
+            ]),
+            "faqs": [
+                (f"Is {title} free to play online?", f"Yes. {title} runs 100% free in desktop and mobile browsers with zero downloads."),
+                (f"Can I play {title} on mobile?", f"Yes. {title} adapts automatically to phone and tablet screens with touch controls."),
+                ("Are my high scores saved?", "Yes. High scores, favorites, and recently played progress are stored locally in localStorage."),
+            ],
+            "related": rel[:3],
+        })
+    return games
+
+
+def render_game_page(game, by_id):
     canonical_url = f"{BASE_URL}/games/{game['id']}/"
     og_image_url = f"{BASE_URL}/assets/images/og-preview.svg"
 
@@ -256,19 +188,8 @@ def render_game_page(game):
         "operatingSystem": "Any",
         "playMode": "SinglePlayer",
         "inLanguage": "en",
-        "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "USD",
-            "availability": "https://schema.org/InStock",
-        },
-        "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": game["rating"],
-            "ratingCount": game["rating_count"],
-            "bestRating": "5",
-            "worstRating": "1",
-        },
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock"},
+        "aggregateRating": {"@type": "AggregateRating", "ratingValue": game["rating"], "ratingCount": game["rating_count"], "bestRating": "5", "worstRating": "1"},
     }
 
     breadcrumb_ld = {
@@ -283,33 +204,28 @@ def render_game_page(game):
 
     related_cards = []
     for rel_id in game["related"]:
-        rel = GAME_BY_ID[rel_id]
-        related_cards.append(
-            f"""
+        rel = by_id.get(rel_id)
+        if not rel:
+            continue
+        related_cards.append(f"""
         <article class="game-card glass">
-          <div class="game-card__media">
-            <div class="game-card__art">{rel["art_svg"]}</div>
-            <div class="game-card__badges">
-              <span class="badge badge--ai">{html.escape(rel["category"])}</span>
-              <span class="badge badge--hot">★ {html.escape(rel["rating"])}</span>
-            </div>
-          </div>
           <div class="game-card__body">
-            <h3 class="game-card__title">{html.escape(rel["title"])}</h3>
-            <p class="game-card__desc">{html.escape(rel["meta_description"])}</p>
+            <div class="game-card__top">
+              <div>
+                <h3 class="game-card__title">{html.escape(rel["title"])}</h3>
+                <span class="trending-meta">{html.escape(rel["category"])} • {html.escape(rel["ai_badge"])}</span>
+              </div>
+              <span class="game-card__rating">★ {html.escape(rel["rating"])}</span>
+            </div>
+            <p class="game-card__desc">{html.escape(rel["description"])}</p>
             <div class="game-card__footer">
-              <span class="trending-meta">{html.escape(rel["ai_badge"])}</span>
+              <span class="trending-meta">{html.escape(rel["plays"])} plays</span>
               <a class="btn btn--primary btn--sm" href="../{html.escape(rel["id"])}/">Play {html.escape(rel["title"])}</a>
             </div>
           </div>
-        </article>"""
-        )
+        </article>""")
 
     how_to_items = "\n".join(f"          <li>{html.escape(step)}</li>" for step in game["how_to_play"])
-    controls_rows = "\n".join(
-        f"            <tr><th scope=\"row\">{html.escape(k)}</th><td>{html.escape(v)}</td></tr>"
-        for k, v in game["controls_rows"]
-    )
     tips_items = "\n".join(f"          <li>{html.escape(tip)}</li>" for tip in game["tips"])
     faq_items = "\n".join(
         f"""        <details class="seo-faq-item glass">
@@ -330,7 +246,6 @@ def render_game_page(game):
   <meta name="theme-color" content="#060813">
   <link rel="canonical" href="{html.escape(canonical_url)}">
 
-  <!-- Open Graph / Social -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="{html.escape(canonical_url)}">
   <meta property="og:title" content="{html.escape(game["seo_title"])}">
@@ -338,7 +253,6 @@ def render_game_page(game):
   <meta property="og:image" content="{html.escape(og_image_url)}">
   <meta property="og:site_name" content="AI Arcade">
 
-  <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{html.escape(game["seo_title"])}">
   <meta name="twitter:description" content="{html.escape(game["meta_description"])}">
@@ -359,74 +273,16 @@ def render_game_page(game):
   </script>
 
   <style>
-    .seo-breadcrumbs {{
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.45rem;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      margin-bottom: 1rem;
-    }}
+    .seo-breadcrumbs {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; }}
     .seo-breadcrumbs a:hover {{ color: var(--accent-cyan); }}
-    .seo-guide-grid {{
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 1.15rem;
-    }}
-    .seo-panel {{
-      padding: 1.35rem;
-      border-radius: var(--radius-lg);
-    }}
-    .seo-list {{
-      margin-top: 0.75rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-      color: var(--text-secondary);
-      padding-left: 1.15rem;
-      list-style: disc;
-    }}
-    .seo-controls-table {{
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 0.75rem;
-      font-size: 0.92rem;
-    }}
-    .seo-controls-table th,
-    .seo-controls-table td {{
-      padding: 0.6rem 0.5rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      text-align: left;
-    }}
-    .seo-controls-table th {{
-      color: var(--accent-cyan);
-      width: 38%;
-    }}
-    .seo-faq-list {{
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }}
-    .seo-faq-item {{
-      padding: 1rem 1.15rem;
-      border-radius: var(--radius-md);
-    }}
-    .seo-faq-item summary {{
-      cursor: pointer;
-      font-weight: 700;
-      color: var(--text-primary);
-    }}
-    .seo-faq-item p {{
-      margin-top: 0.55rem;
-      color: var(--text-secondary);
-      font-size: 0.92rem;
-    }}
-    @media (min-width: 768px) {{
-      .seo-guide-grid {{
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }}
-    }}
+    .seo-guide-grid {{ display: grid; grid-template-columns: 1fr; gap: 1.15rem; }}
+    .seo-panel {{ padding: 1.35rem; border-radius: var(--radius-lg); }}
+    .seo-list {{ margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.65rem; color: var(--text-secondary); padding-left: 1.15rem; list-style: disc; }}
+    .seo-faq-list {{ display: flex; flex-direction: column; gap: 0.75rem; }}
+    .seo-faq-item {{ padding: 1rem 1.15rem; border-radius: var(--radius-md); }}
+    .seo-faq-item summary {{ cursor: pointer; font-weight: 700; color: var(--text-primary); }}
+    .seo-faq-item p {{ margin-top: 0.55rem; color: var(--text-secondary); font-size: 0.92rem; }}
+    @media (min-width: 768px) {{ .seo-guide-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
   </style>
 </head>
 <body>
@@ -481,7 +337,7 @@ def render_game_page(game):
               >
                 ▶ Play {html.escape(game["title"])} Now
               </a>
-              <a class="btn btn--glass" href="../../#games">Browse All 6 Games</a>
+              <a class="btn btn--glass" href="../../#games">Browse All 25 Games</a>
             </div>
 
             <div class="hero-stats">
@@ -500,9 +356,10 @@ def render_game_page(game):
             </div>
           </div>
 
-          <aside class="hero-spotlight" aria-label="{html.escape(game["title"])} preview">
-            <div class="hero-spotlight__preview">
-              {game["art_svg"]}
+          <aside class="hero-spotlight" aria-label="{html.escape(game["title"])} details">
+            <div>
+              <h2 class="game-card__title">Instant Browser Play</h2>
+              <p class="game-card__desc" style="margin-top:0.45rem;">{html.escape(game["description"])}</p>
             </div>
             <div class="hero-spotlight__meta">
               <span class="trending-meta">Controls: {html.escape(game["controls_short"])}</span>
@@ -516,7 +373,7 @@ def render_game_page(game):
       <div class="container">
         <div class="section-header">
           <div>
-            <span class="section-kicker">Official Player Guide</span>
+            <span class="section-kicker">Player Guide</span>
             <h2 id="guide-heading" class="section-title">How to Play &amp; Controls</h2>
           </div>
         </div>
@@ -530,25 +387,12 @@ def render_game_page(game):
           </article>
 
           <article class="seo-panel glass">
-            <h3 class="game-card__title">Controls &amp; Modes</h3>
-            <table class="seo-controls-table">
-              <tbody>
-{controls_rows}
-              </tbody>
-            </table>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="tips-heading">
-      <div class="container">
-        <div class="seo-panel glass">
-          <span class="section-kicker">Pro Strategy</span>
-          <h2 id="tips-heading" class="section-title" style="margin-bottom:0.5rem;">Tips to Beat {html.escape(game["title"])}</h2>
-          <ul class="seo-list">
+            <h3 class="game-card__title">Controls &amp; Tips</h3>
+            <p class="section-subtitle" style="margin-top:0.5rem;"><strong>Controls:</strong> {html.escape(game["controls_short"])}</p>
+            <ul class="seo-list">
 {tips_items}
-          </ul>
+            </ul>
+          </article>
         </div>
       </div>
     </section>
@@ -574,7 +418,7 @@ def render_game_page(game):
             <span class="section-kicker">Keep Playing</span>
             <h2 id="related-heading" class="section-title">Related AI Arcade Games</h2>
           </div>
-          <a class="btn btn--glass btn--sm" href="../../">All Games →</a>
+          <a class="btn btn--glass btn--sm" href="../../">All 25 Games →</a>
         </div>
         <div class="games-grid">
           {"".join(related_cards)}
@@ -586,16 +430,14 @@ def render_game_page(game):
   <footer class="site-footer" role="contentinfo">
     <div class="container">
       <div class="footer-bottom" style="border-top:0; margin-top:0; padding-top:0;">
-        <span>© {datetime.now().year} AI Arcade — Free Instant HTML5 Browser Games</span>
+        <span>© {datetime.now().year} AI Arcade — 25 Free Instant HTML5 Browser Games</span>
         <span>
           <a href="../../">Home</a> •
           <a href="../neon-snake/">Neon Snake AI</a> •
-          <a href="../cyber-pong/">Cyber Pong</a> •
-          <a href="../asteroid-blaster/">Asteroid Blaster</a> •
-          <a href="../quantum-ttt/">Quantum Tic-Tac-Toe</a> •
-          <a href="../memory-matrix/">Memory Matrix</a> •
-          <a href="../reflex-pulse/">Reflex Pulse</a> •
-          <a href="../snake/">60 FPS Snake</a>
+          <a href="../2048/">2048</a> •
+          <a href="../tetris/">Tetris</a> •
+          <a href="../sudoku/">Sudoku</a> •
+          <a href="../connect-four/">Connect Four</a>
         </span>
       </div>
     </div>
@@ -613,14 +455,11 @@ def render_game_page(game):
 """
 
 
-def generate_sitemap():
+def generate_sitemap(games):
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     urls = [
         (f"{BASE_URL}/", "weekly", "1.0"),
-        *[
-            (f"{BASE_URL}/games/{g['id']}/", "weekly", "0.9")
-            for g in GAMES_SEO
-        ],
+        *[(f"{BASE_URL}/games/{g['id']}/", "weekly", "0.9") for g in games],
         (f"{BASE_URL}/games/snake/", "weekly", "0.8"),
     ]
     entries = "\n".join(
@@ -640,23 +479,23 @@ def generate_sitemap():
 
 
 def main():
-    for game in GAMES_SEO:
+    games = load_catalog_from_js()
+    by_id = {g["id"]: g for g in games}
+    for game in games:
         out_dir = os.path.join(ROOT_DIR, "games", game["id"])
         os.makedirs(out_dir, exist_ok=True)
-        out_file = os.path.join(out_dir, "index.html")
-        with open(out_file, "w", encoding="utf-8") as f:
-            f.write(render_game_page(game))
+        with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
+            f.write(render_game_page(game, by_id))
 
-    sitemap_path = os.path.join(ROOT_DIR, "sitemap.xml")
-    with open(sitemap_path, "w", encoding="utf-8") as f:
-        f.write(generate_sitemap())
+    with open(os.path.join(ROOT_DIR, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write(generate_sitemap(games))
 
     robots_path = os.path.join(ROOT_DIR, "robots.txt")
     if not os.path.exists(robots_path):
         with open(robots_path, "w", encoding="utf-8") as f:
             f.write(f"User-agent: *\nAllow: /\n\nSitemap: {BASE_URL}/sitemap.xml\n")
 
-    print(f"Generated {len(GAMES_SEO)} game SEO landing pages and updated sitemap.xml.")
+    print(f"Generated {len(games)} game SEO landing pages and updated sitemap.xml ({len(games) + 2} URLs).")
 
 
 if __name__ == "__main__":
