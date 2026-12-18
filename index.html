@@ -44,7 +44,9 @@
   <link rel="stylesheet" href="src/styles/tokens.css">
   <link rel="stylesheet" href="src/styles/base.css">
   <link rel="stylesheet" href="src/styles/components.css">
-  <link rel="stylesheet" href="src/styles/games.css">
+  <link rel="preload" href="src/styles/games.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="src/styles/games.css"></noscript>
+  <link rel="modulepreload" href="src/js/main.js">
 
   <!-- Structured Data (SEO) -->
   <script type="application/ld+json">

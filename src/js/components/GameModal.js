@@ -135,23 +135,23 @@ export class GameStage {
         <div id="stage-mount" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:0.85rem;">
           <p class="section-subtitle">Loading game engine...</p>
         </div>
+      </div>
 
-        <div class="stage-pause-overlay" id="stage-pause-overlay" hidden>
-          <div class="stage-pause-card glass">
-            <span class="badge badge--ai" style="margin-inline:auto;">Game Paused</span>
-            <h3 class="game-card__title" style="font-size:1.35rem;">${escapeHtml(game.title)}</h3>
-            <p class="section-subtitle">Timer paused at <strong id="pause-timer-readout">00:00</strong>. Your progress is auto-saved.</p>
-            <div style="display:flex; flex-direction:column; gap:0.55rem;">
-              <button type="button" class="btn btn--primary" id="pause-resume-btn">▶ Resume Game</button>
-              <button type="button" class="btn btn--glass" id="pause-restart-btn">↻ Restart Match</button>
-              <button type="button" class="btn btn--glass" id="pause-settings-btn">⚙ Settings</button>
-              <button type="button" class="btn btn--glass" id="pause-exit-btn">Save &amp; Exit</button>
-            </div>
+      <div class="stage-pause-overlay" id="stage-pause-overlay" hidden>
+        <div class="stage-pause-card glass">
+          <span class="badge badge--ai" style="margin-inline:auto;">Game Paused</span>
+          <h3 class="game-card__title" style="font-size:1.35rem;">${escapeHtml(game.title)}</h3>
+          <p class="section-subtitle">Timer paused at <strong id="pause-timer-readout">00:00</strong>. Your progress is auto-saved.</p>
+          <div style="display:flex; flex-direction:column; gap:0.55rem;">
+            <button type="button" class="btn btn--primary" id="pause-resume-btn">▶ Resume Game</button>
+            <button type="button" class="btn btn--glass" id="pause-restart-btn">↻ Restart Match</button>
+            <button type="button" class="btn btn--glass" id="pause-settings-btn">⚙ Settings</button>
+            <button type="button" class="btn btn--glass" id="pause-exit-btn">Save &amp; Exit</button>
           </div>
         </div>
-
-        <div class="stage-victory-overlay" id="stage-victory-overlay" hidden></div>
       </div>
+
+      <div class="stage-victory-overlay" id="stage-victory-overlay" hidden></div>
     `;
 
     this.bindStageControls(game, saved);

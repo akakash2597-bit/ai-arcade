@@ -103,7 +103,8 @@ export function mountTypingSpeed(container, api) {
     for (let i = 0; i < typed.length && i < promptText.length; i++) {
       if (typed[i] === promptText[i]) correct += 1;
     }
-    const accuracy = typed.length > 0 ? Math.round((correct / typed.length) * 100) : 100;
+    const totalAttempted = correct + errors;
+    const accuracy = totalAttempted > 0 ? Math.round((correct / totalAttempted) * 100) : 100;
     const elapsedMin = startedAt ? Math.max(0.05, elapsedSec / 60) : 0.05;
     const wpm = startedAt ? Math.round((correct / 5) / elapsedMin) : 0;
     const score = Math.max(0, Math.round(wpm * (accuracy / 100) * 5));
@@ -116,6 +117,8 @@ export function mountTypingSpeed(container, api) {
     clearInterval(timerId);
     inputEl.disabled = true;
 
+    const typedText = inputEl.value.trim();
+    const wordsTyped = typedText ? typedText.split(/\s+/).length : 0;
     const { accuracy, wpm, score } = computeMetrics(inputEl.value);
     api.setScore(score);
     api.sound.win();
@@ -129,7 +132,7 @@ export function mountTypingSpeed(container, api) {
         { label: 'WPM', value: wpm },
         { label: 'Accuracy', value: `${accuracy}%` },
         { label: 'Errors', value: errors },
-        { label: 'Time', value: `${elapsedSec}s` }
+        { label: 'Words', value: `${wordsTyped}/${wordsList.length}` }
       ]
     });
   }
@@ -174,7 +177,7 @@ export function mountTypingSpeed(container, api) {
     const val = inputEl.value;
     if (!startedAt && val.length > 0) {
       startedAt = performance.now();
-      elapsedSec = 1;
+      elapsedSec = 0;
     }
 
     // Count newly typed wrong characters cleanly
