@@ -77,9 +77,10 @@ export function mountNeonSnake(container, api) {
     aiSnake = [{ x: 14, y: 10 }, { x: 15, y: 10 }, { x: 16, y: 10 }];
     aiDir = { x: -1, y: 0 };
     score = 0;
-    tickMs = 125;
+    tickMs = baseTickMs;
     running = true;
     banner.hidden = true;
+    api.resetTimer?.();
     api.setScore(0);
     spawnFood();
   }
@@ -121,9 +122,13 @@ export function mountNeonSnake(container, api) {
   function endGame(title, reason) {
     running = false;
     api.sound.gameOver();
-    bannerTitle.textContent = title;
-    bannerDesc.textContent = `${reason} Final score: ${score} pts.`;
-    banner.hidden = false;
+    api.completeGame?.({
+      outcome: 'gameover',
+      title,
+      subtitle: reason,
+      score,
+      stats: [{ label: 'Mode', value: aiEnabled ? 'VS Rival AI' : 'Solo' }]
+    });
   }
 
   function step() {
@@ -237,6 +242,7 @@ export function mountNeonSnake(container, api) {
   }
 
   const onKeyDown = (e) => {
+    if (api.isPaused?.()) return;
     const map = {
       ArrowUp: [0, -1],
       KeyW: [0, -1],

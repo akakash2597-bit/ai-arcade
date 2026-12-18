@@ -127,22 +127,36 @@ export function mount2048(container, api) {
     if (!hasMoves()) {
       api.sound.gameOver();
       statusEl.textContent = `No moves left! Final Score: ${score} pts.`;
+      api.completeGame?.({
+        outcome: won2048 ? 'victory' : 'gameover',
+        title: won2048 ? '2048 Master!' : 'No Moves Left',
+        subtitle: `Highest tile: ${Math.max(...grid.flat())}.`,
+        score,
+        stats: [{ label: 'Max Tile', value: Math.max(...grid.flat()) }]
+      });
     }
   }
 
+  let tileNodes = [];
   function render() {
-    boardEl.innerHTML = grid.flat().map((val) => `
-      <div class="tile-2048" style="background:${TILE_COLORS[val] || 'rgba(255,255,255,0.04)'};">
-        ${val > 0 ? val : ''}
-      </div>
-    `).join('');
+    const flat = grid.flat();
+    if (tileNodes.length !== 16) {
+      boardEl.innerHTML = flat.map(() => '<div class="tile-2048"></div>').join('');
+      tileNodes = [...boardEl.querySelectorAll('.tile-2048')];
+    }
+    flat.forEach((val, idx) => {
+      const node = tileNodes[idx];
+      node.style.background = TILE_COLORS[val] || 'rgba(255,255,255,0.04)';
+      node.textContent = val > 0 ? String(val) : '';
+    });
   }
 
-  function reset() {
+  function reset(resetClock = false) {
     grid = Array.from({ length: 4 }, () => Array(4).fill(0));
     prevState = null;
     score = 0;
     won2048 = false;
+    if (resetClock) api.resetTimer?.();
     api.setScore(0);
     statusEl.textContent = 'Swipe or use Arrow keys / WASD to merge tiles to 2048.';
     spawnTile();
@@ -177,7 +191,7 @@ export function mount2048(container, api) {
 
   container.querySelector('#g2048-reset').addEventListener('click', () => {
     api.sound.click();
-    reset();
+    reset(true);
   });
 
   reset();

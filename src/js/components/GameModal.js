@@ -1,33 +1,40 @@
 /**
  * AI Arcade — Instant Zero-Reload Game Stage Dialog
- * Includes Pause Menu, Difficulty, Game Timer, Statistics, Auto-Save/Resume, and Game History.
+ * Includes Pause Menu, Difficulty, Game Timer, Statistics, Auto-Save/Resume,
+ * Completion / Victory Screen, and game_complete analytics.
  */
 
 import { escapeHtml, formatDuration, formatRelativeTime, showToast } from '../utils/dom.js';
 import {
   addPlaySeconds,
+  addPlayerXp,
   clearAutoSave,
   getAutoSave,
   getGameHistory,
   getGameStats,
   getHighScore,
   getSettings,
-  isFavoriteGame,
+  isFavorite,
   recordGameHistory,
   saveAutoSave,
   saveHighScore,
   saveSettings
 } from '../utils/storage.js';
+import { evaluateAchievements } from '../utils/achievementEngine.js';
+import { trackEvent } from '../utils/analytics.js';
 import { sound } from '../utils/sound.js';
+import { renderVictoryOverlay } from './VictoryScreen.js';
 
 export class GameStage {
-  constructor({ dialogEl, rootEl, gameLoaders, onScoreUpdated, onOpenSettings, onToggleFavorite, onClose }) {
+  constructor({ dialogEl, rootEl, gameLoaders, getRandomGame, onScoreUpdated, onOpenSettings, onToggleFavorite, onLaunchGame, onClose }) {
     this.dialogEl = dialogEl;
     this.rootEl = rootEl;
     this.gameLoaders = gameLoaders;
+    this.getRandomGame = getRandomGame;
     this.onScoreUpdated = onScoreUpdated;
     this.onOpenSettings = onOpenSettings;
     this.onToggleFavorite = onToggleFavorite;
+    this.onLaunchGame = onLaunchGame;
     this.onClose = onClose;
 
     this.activeController = null;
@@ -35,10 +42,13 @@ export class GameStage {
     this.currentScore = 0;
     this.elapsedSeconds = 0;
     this.paused = false;
+    this.completed = false;
+    this.isNewBestRun = false;
     this.difficulty = getSettings().defaultDifficulty || 'Normal';
     this.timerInterval = null;
     this.autosaveInterval = null;
     this.sessionLogged = false;
+    this.runUnlockedAchievements = [];
 
     this.dialogEl.addEventListener('close', () => {
       this.finalizeAndTeardown();
@@ -60,7 +70,10 @@ export class GameStage {
     this.currentScore = 0;
     this.elapsedSeconds = 0;
     this.paused = false;
+    this.completed = false;
+    this.isNewBestRun = false;
     this.sessionLogged = false;
+    this.runUnlockedAchievements = [];
 
     const saved = getAutoSave(game.id);
     if (saved?.difficulty) {
@@ -69,7 +82,7 @@ export class GameStage {
 
     const best = getHighScore(game.id);
     const soundOn = sound.isEnabled();
-    const fav = isFavoriteGame(game.id);
+    const fav = isFavorite(game.id);
 
     this.rootEl.innerHTML = `
       <header class="stage-header">
@@ -95,7 +108,7 @@ export class GameStage {
           <button type="button" class="btn btn--glass btn--sm" id="stage-stats-btn" aria-expanded="false">📊 Stats</button>
           <button type="button" class="btn btn--glass btn--sm" id="stage-pause-btn">⏸ Pause</button>
           <button type="button" class="btn btn--glass btn--sm" id="stage-sound-btn" aria-pressed="${soundOn}">${soundOn ? '🔊' : '🔇'}</button>
-          <button type="button" class="btn btn--glass btn--sm" id="stage-restart-btn">↻</button>
+          <button type="button" class="btn btn--glass btn--sm" id="stage-restart-btn" aria-label="Restart game">↻</button>
           <button type="button" class="btn btn--glass btn--sm" id="stage-fullscreen-btn" aria-label="Toggle fullscreen">⛶</button>
           <button type="button" class="btn btn--primary btn--sm" id="stage-close-btn">✕ Back</button>
         </div>
@@ -104,7 +117,7 @@ export class GameStage {
       <div class="stage-body">
         <div class="stage-instructions">
           <span><strong>Controls:</strong> ${escapeHtml(game.controls)}</span>
-          <span><strong>Auto-Save:</strong> Active</span>
+          <span id="autosave-status-label"><strong>Auto-Save:</strong> Active</span>
         </div>
 
         ${saved && saved.score > 0 ? `
@@ -136,6 +149,8 @@ export class GameStage {
             </div>
           </div>
         </div>
+
+        <div class="stage-victory-overlay" id="stage-victory-overlay" hidden></div>
       </div>
     `;
 
@@ -144,6 +159,26 @@ export class GameStage {
       this.dialogEl.showModal();
     }
     this.mountGame(game, 0);
+  }
+
+  async shareScore(game) {
+    const shareScore = Math.max(this.currentScore, getHighScore(game.id));
+    const url = `${window.location.origin}${window.location.pathname}#play/${game.id}?target=${shareScore}`;
+    const text = `Can you beat my ${shareScore} ${game.scoreUnit} score in ${game.title} on AI Arcade?`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${game.title} — AI Arcade`, text, url });
+        return;
+      } catch {
+        // Fall back to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      showToast('Challenge link copied to clipboard!');
+    } catch {
+      showToast('Share URL ready in address bar!');
+    }
   }
 
   bindStageControls(game, saved) {
@@ -160,7 +195,7 @@ export class GameStage {
       this.difficulty = e.target.value;
       saveSettings({ defaultDifficulty: this.difficulty });
       sound.click();
-      this.mountGame(game, 0);
+      this.restartCurrentGame();
     });
 
     favBtn.addEventListener('click', () => {
@@ -169,25 +204,7 @@ export class GameStage {
       favBtn.textContent = nextFav ? '♥' : '♡';
     });
 
-    this.rootEl.querySelector('#stage-share-btn')?.addEventListener('click', async () => {
-      const shareScore = Math.max(this.currentScore, getHighScore(game.id));
-      const url = `${window.location.origin}${window.location.pathname}#play/${game.id}?target=${shareScore}`;
-      const text = `Can you beat my ${shareScore} ${game.scoreUnit} score in ${game.title} on AI Arcade?`;
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: `${game.title} — AI Arcade`, text, url });
-          return;
-        } catch {
-          // Fall back to clipboard
-        }
-      }
-      try {
-        await navigator.clipboard.writeText(`${text} ${url}`);
-        showToast('Challenge link copied to clipboard!');
-      } catch {
-        showToast('Share URL ready in address bar!');
-      }
-    });
+    this.rootEl.querySelector('#stage-share-btn')?.addEventListener('click', () => this.shareScore(game));
 
     statsBtn.addEventListener('click', () => {
       const open = statsDrawer.hidden;
@@ -204,27 +221,27 @@ export class GameStage {
     });
 
     this.rootEl.querySelector('#stage-pause-btn').addEventListener('click', () => {
-      this.setPaused(!this.paused);
+      if (!this.completed) this.setPaused(!this.paused);
     });
 
     this.rootEl.querySelector('#pause-resume-btn').addEventListener('click', () => this.setPaused(false));
     this.rootEl.querySelector('#pause-restart-btn').addEventListener('click', () => {
       this.setPaused(false);
-      this.mountGame(game, 0);
+      this.restartCurrentGame();
     });
     this.rootEl.querySelector('#pause-settings-btn').addEventListener('click', () => {
       this.onOpenSettings?.();
     });
     this.rootEl.querySelector('#pause-exit-btn').addEventListener('click', () => {
-      saveAutoSave(game.id, { score: this.currentScore, elapsedSec: this.elapsedSeconds, difficulty: this.difficulty });
+      if (!this.completed) {
+        saveAutoSave(game.id, { score: this.currentScore, elapsedSec: this.elapsedSeconds, difficulty: this.difficulty });
+      }
       this.close();
     });
 
     this.rootEl.querySelector('#stage-restart-btn').addEventListener('click', () => {
       sound.click();
-      this.setPaused(false);
-      clearAutoSave(game.id);
-      this.mountGame(game, 0);
+      this.restartCurrentGame();
     });
 
     this.rootEl.querySelector('#stage-fullscreen-btn').addEventListener('click', () => {
@@ -249,8 +266,35 @@ export class GameStage {
       });
     }
 
-    // Keep references for mountGame
     this.stageRefs = { mountEl, scoreEl, bestEl };
+  }
+
+  restartCurrentGame() {
+    if (!this.currentGame) return;
+    this.paused = false;
+    this.completed = false;
+    this.isNewBestRun = false;
+    this.sessionLogged = false;
+    this.elapsedSeconds = 0;
+    this.runUnlockedAchievements = [];
+    clearAutoSave(this.currentGame.id);
+
+    const pauseOverlay = this.rootEl.querySelector('#stage-pause-overlay');
+    const victoryOverlay = this.rootEl.querySelector('#stage-victory-overlay');
+    const pauseBtn = this.rootEl.querySelector('#stage-pause-btn');
+    const autosaveLabel = this.rootEl.querySelector('#autosave-status-label');
+    if (pauseOverlay) pauseOverlay.hidden = true;
+    if (victoryOverlay) {
+      victoryOverlay.hidden = true;
+      victoryOverlay.innerHTML = '';
+    }
+    if (pauseBtn) {
+      pauseBtn.disabled = false;
+      pauseBtn.textContent = '⏸ Pause';
+    }
+    if (autosaveLabel) autosaveLabel.innerHTML = '<strong>Auto-Save:</strong> Active';
+
+    this.mountGame(this.currentGame, 0);
   }
 
   renderStatsDrawer(drawer, game) {
@@ -295,6 +339,7 @@ export class GameStage {
   }
 
   setPaused(paused) {
+    if (this.completed) return;
     this.paused = Boolean(paused);
     const overlay = this.rootEl.querySelector('#stage-pause-overlay');
     const pauseBtn = this.rootEl.querySelector('#stage-pause-btn');
@@ -308,14 +353,112 @@ export class GameStage {
         elapsedSec: this.elapsedSeconds,
         difficulty: this.difficulty
       });
+      this.rootEl.querySelector('#pause-resume-btn')?.focus();
     }
     sound.click();
+  }
+
+  completeGame({ outcome = 'victory', title, subtitle, score = this.currentScore, stats = [] } = {}) {
+    if (!this.currentGame || this.completed) return;
+
+    this.completed = true;
+    this.paused = false;
+    this.stopTimers();
+
+    const finalScore = Math.max(0, Math.floor(Number(score) || 0));
+    this.currentScore = finalScore;
+    const scoreEl = this.rootEl.querySelector('#hud-score');
+    const bestEl = this.rootEl.querySelector('#hud-best');
+    if (scoreEl) scoreEl.textContent = String(finalScore);
+
+    const bestRes = saveHighScore(this.currentGame.id, finalScore);
+    if (bestRes.isNewBest) this.isNewBestRun = true;
+    if (bestEl) bestEl.textContent = String(bestRes.best);
+
+    // Clear auto-save so finished games are never offered as an unfinished resume
+    clearAutoSave(this.currentGame.id);
+    const autosaveLabel = this.rootEl.querySelector('#autosave-status-label');
+    const pauseBtn = this.rootEl.querySelector('#stage-pause-btn');
+    if (autosaveLabel) autosaveLabel.innerHTML = '<strong>Run Status:</strong> Completed';
+    if (pauseBtn) pauseBtn.disabled = true;
+
+    // Log play time, match history, and analytics event once
+    if (!this.sessionLogged) {
+      this.sessionLogged = true;
+      addPlaySeconds(this.currentGame.id, this.elapsedSeconds);
+      recordGameHistory({
+        gameId: this.currentGame.id,
+        score: finalScore,
+        durationSec: Math.max(1, this.elapsedSeconds),
+        difficulty: this.difficulty
+      });
+    }
+
+    trackEvent('game_complete', {
+      gameId: this.currentGame.id,
+      score: finalScore,
+      durationSec: this.elapsedSeconds,
+      difficulty: this.difficulty,
+      outcome
+    });
+
+    const newlyUnlocked = evaluateAchievements((ach) => {
+      showToast(`🏆 Achievement Unlocked: ${ach.title}`, { variant: 'achievement' });
+    });
+    this.runUnlockedAchievements.push(...newlyUnlocked);
+
+    const xpGained = (outcome === 'victory' ? 40 : 15) + Math.min(120, Math.floor(finalScore / 15)) + Math.min(30, Math.floor(this.elapsedSeconds / 15));
+    const totalXp = addPlayerXp(xpGained);
+
+    this.onScoreUpdated?.({ gameId: this.currentGame.id, score: finalScore, isNewBest: this.isNewBestRun });
+
+    const victoryOverlay = this.rootEl.querySelector('#stage-victory-overlay');
+    if (victoryOverlay) {
+      victoryOverlay.hidden = false;
+      renderVictoryOverlay(victoryOverlay, {
+        game: this.currentGame,
+        outcome,
+        title,
+        subtitle,
+        score: finalScore,
+        bestScore: bestRes.best,
+        isNewBest: this.isNewBestRun,
+        elapsedSeconds: this.elapsedSeconds,
+        xpGained,
+        totalXp,
+        unlockedAchievements: this.runUnlockedAchievements,
+        extraStats: stats,
+        onPlayAgain: () => {
+          sound.click();
+          this.restartCurrentGame();
+        },
+        onNextRandom: () => {
+          const next = this.getRandomGame?.(this.currentGame.id);
+          if (next) {
+            sound.click();
+            if (this.onLaunchGame) {
+              this.onLaunchGame(next.id);
+            } else {
+              this.open(next);
+            }
+          }
+        },
+        onShareScore: () => this.shareScore(this.currentGame),
+        onReturnHome: () => {
+          sound.click();
+          this.close();
+        }
+      });
+    }
   }
 
   async mountGame(game, initialScore = 0) {
     this.teardownActiveGame();
     this.stopTimers();
 
+    this.completed = false;
+    this.paused = false;
+    this.sessionLogged = false;
     const { mountEl, scoreEl, bestEl } = this.stageRefs;
     this.currentScore = initialScore;
     scoreEl.textContent = String(initialScore);
@@ -332,10 +475,12 @@ export class GameStage {
 
       const api = {
         setScore: (value) => {
+          if (this.completed) return;
           const numeric = Math.max(0, Math.floor(Number(value) || 0));
           this.currentScore = numeric;
           scoreEl.textContent = String(numeric);
           const result = saveHighScore(game.id, numeric);
+          if (result.isNewBest) this.isNewBestRun = true;
           bestEl.textContent = String(result.best);
           this.onScoreUpdated?.({ gameId: game.id, score: numeric, isNewBest: result.isNewBest });
         },
@@ -343,8 +488,18 @@ export class GameStage {
           api.setScore(this.currentScore + delta);
         },
         getBest: () => getHighScore(game.id),
-        isPaused: () => this.paused,
+        isPaused: () => this.paused || this.completed,
+        isCompleted: () => this.completed,
         getDifficulty: () => this.difficulty,
+        completeGame: (payload) => this.completeGame(payload),
+        resetTimer: () => {
+          this.elapsedSeconds = 0;
+          this.completed = false;
+          this.sessionLogged = false;
+          const timerEl = this.rootEl.querySelector('#hud-timer');
+          if (timerEl) timerEl.textContent = '00:00';
+          this.startTimers(game);
+        },
         initialScore,
         sound
       };
@@ -357,17 +512,18 @@ export class GameStage {
   }
 
   startTimers(game) {
+    this.stopTimers();
     const timerEl = this.rootEl.querySelector('#hud-timer');
     if (timerEl) timerEl.textContent = formatDuration(this.elapsedSeconds);
 
     this.timerInterval = setInterval(() => {
-      if (this.paused) return;
+      if (this.paused || this.completed) return;
       this.elapsedSeconds += 1;
       if (timerEl) timerEl.textContent = formatDuration(this.elapsedSeconds);
     }, 1000);
 
     this.autosaveInterval = setInterval(() => {
-      if (!this.paused && this.currentGame) {
+      if (!this.paused && !this.completed && this.currentGame) {
         saveAutoSave(game.id, {
           score: this.currentScore,
           elapsedSec: this.elapsedSeconds,
@@ -393,7 +549,7 @@ export class GameStage {
 
   finalizeAndTeardown() {
     this.stopTimers();
-    if (this.currentGame && !this.sessionLogged && (this.elapsedSeconds > 0 || this.currentScore > 0)) {
+    if (this.currentGame && !this.sessionLogged && !this.completed && (this.elapsedSeconds > 0 || this.currentScore > 0)) {
       this.sessionLogged = true;
       addPlaySeconds(this.currentGame.id, this.elapsedSeconds);
       recordGameHistory({

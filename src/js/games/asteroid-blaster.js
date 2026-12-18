@@ -164,8 +164,13 @@ export function mountAsteroidBlaster(container, api) {
         if (lives <= 0) {
           running = false;
           api.sound.gameOver();
-          bannerDesc.textContent = `Reached Wave ${wave} with ${score} pts.`;
-          banner.hidden = false;
+          api.completeGame?.({
+            outcome: 'gameover',
+            title: 'Hull Breached',
+            subtitle: `Survived until Wave ${wave}.`,
+            score,
+            stats: [{ label: 'Wave', value: wave }]
+          });
         } else {
           api.sound.hit();
         }
@@ -256,6 +261,7 @@ export function mountAsteroidBlaster(container, api) {
   }
 
   const moveShipPointer = (e) => {
+    if (api.isPaused?.()) return;
     const rect = canvas.getBoundingClientRect();
     ship.x = Math.max(24, Math.min(W - 24, ((e.clientX - rect.left) / rect.width) * W));
     ship.y = Math.max(60, Math.min(H - 28, ((e.clientY - rect.top) / rect.height) * H));

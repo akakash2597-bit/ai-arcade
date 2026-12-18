@@ -109,8 +109,17 @@ export function createCanvasStage(container, api, {
     },
     bindDpad(onDir) {
       container.querySelectorAll('[data-dir]').forEach((btn) => {
-        btn.addEventListener('click', () => onDir(btn.getAttribute('data-dir')));
+        btn.addEventListener('click', () => {
+          if (!api.isPaused?.()) onDir(btn.getAttribute('data-dir'));
+        });
       });
+    },
+    bindPointer(type, handler) {
+      const wrapped = (e) => {
+        if (!api.isPaused?.()) handler(e);
+      };
+      canvas.addEventListener(type, wrapped);
+      cleanups.push(() => canvas.removeEventListener(type, wrapped));
     },
     addCleanup(fn) {
       if (typeof fn === 'function') cleanups.push(fn);

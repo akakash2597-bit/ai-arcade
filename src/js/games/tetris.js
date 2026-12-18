@@ -84,7 +84,13 @@ export function mountTetris(container, api) {
           if (by < 0) {
             running = false;
             api.sound.gameOver();
-            stage.showBanner('Stack Overflow', `Cleared ${lines} lines • Score: ${score} pts.`);
+            api.completeGame?.({
+              outcome: 'gameover',
+              title: 'Stack Overflow',
+              subtitle: `Cleared ${lines} lines to Level ${level}.`,
+              score,
+              stats: [{ label: 'Lines', value: lines }, { label: 'Level', value: level }]
+            });
             return;
           }
           board[by][active.x + x] = active.c;
@@ -123,7 +129,13 @@ export function mountTetris(container, api) {
     if (collides(active)) {
       running = false;
       api.sound.gameOver();
-      stage.showBanner('Stack Overflow', `Cleared ${lines} lines • Score: ${score} pts.`);
+      api.completeGame?.({
+        outcome: 'gameover',
+        title: 'Stack Overflow',
+        subtitle: `Cleared ${lines} lines to Level ${level}.`,
+        score,
+        stats: [{ label: 'Lines', value: lines }, { label: 'Level', value: level }]
+      });
     }
   }
 

@@ -134,7 +134,13 @@ export function mountBreakout(container, api) {
       if (lives <= 0) {
         running = false;
         api.sound.gameOver();
-        stage.showBanner('Out of Shields', `Cleared to Level ${level} • Score: ${score} pts.`);
+        api.completeGame?.({
+          outcome: 'gameover',
+          title: 'Out of Shields',
+          subtitle: `Cleared to Level ${level}.`,
+          score,
+          stats: [{ label: 'Level', value: level }]
+        });
       } else {
         api.sound.hit();
         resetBall();
@@ -181,6 +187,7 @@ export function mountBreakout(container, api) {
   }
 
   const onPointer = (e) => {
+    if (api.isPaused?.()) return;
     const rect = stage.canvas.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * W - paddleW / 2;
     paddleX = Math.max(8, Math.min(W - paddleW - 8, x));

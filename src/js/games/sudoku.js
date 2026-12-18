@@ -1,5 +1,6 @@
 /**
- * Sudoku — Randomized 9x9 Logic Grid with Conflict Check & Hints
+ * Sudoku — Randomized 9x9 Logic Grid with In-Place DOM Updates,
+ * Board Locking on Solve, Keyboard Arrow Nav, and Completion Hook
  */
 
 import { shuffleArray } from './shared/engine.js';
@@ -43,8 +44,10 @@ export function mountSudoku(container, api) {
   let solution = [];
   let fixed = [];
   let board = [];
+  let cellButtons = [];
   let selected = -1;
   let mistakes = 0;
+  let completed = false;
   let score = api.initialScore || 0;
 
   container.innerHTML = `
@@ -63,24 +66,96 @@ export function mountSudoku(container, api) {
 
   const gridEl = container.querySelector('#sud-grid');
   const errEl = container.querySelector('#sud-err');
+  const hintBtn = container.querySelector('#sud-hint');
   const statusEl = container.querySelector('#sud-status');
+  const numButtons = [...container.querySelectorAll('[data-num]')];
 
-  function setup() {
+  function createGridNodes() {
+    let html = '';
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const idx = r * 9 + c;
+        const boxBottom = (r === 2 || r === 5) ? 'box-bottom' : '';
+        html += `<button type="button" class="sudoku-cell ${boxBottom}" data-idx="${idx}"></button>`;
+      }
+    }
+    gridEl.innerHTML = html;
+    cellButtons = [...gridEl.querySelectorAll('.sudoku-cell')];
+    cellButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (completed || api.isPaused?.()) return;
+        selected = Number(btn.getAttribute('data-idx'));
+        updateGridDom();
+      });
+    });
+  }
+
+  function updateGridDom() {
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const idx = r * 9 + c;
+        const btn = cellButtons[idx];
+        if (!btn) continue;
+        const val = board[r][c];
+        const isFixed = fixed[r][c];
+        const isConflict = val !== 0 && !isFixed && val !== solution[r][c];
+
+        btn.textContent = val ? String(val) : '';
+        btn.classList.toggle('is-fixed', isFixed);
+        btn.classList.toggle('is-selected', !completed && selected === idx);
+        btn.classList.toggle('is-conflict', isConflict);
+        btn.classList.toggle('is-locked', completed);
+        btn.disabled = completed;
+        btn.setAttribute('aria-label', `Row ${r + 1} Col ${c + 1}: ${val || 'empty'}`);
+      }
+    }
+    hintBtn.disabled = completed;
+    numButtons.forEach((b) => { b.disabled = completed; });
+  }
+
+  function setup({ resetClock = false } = {}) {
     const data = generatePuzzle(clues);
     solution = data.solution;
     board = data.puzzle.map((r) => [...r]);
     fixed = data.puzzle.map((r) => r.map((v) => v !== 0));
     selected = -1;
     mistakes = 0;
-    score = 0;
+    completed = false;
+    score = resetClock ? 0 : (api.initialScore || 0);
     errEl.textContent = '0';
-    api.setScore(0);
+    if (resetClock) {
+      api.resetTimer?.();
+    }
+    api.setScore(score);
     statusEl.textContent = 'Select a blank cell and tap a digit 1–9.';
-    render();
+    if (cellButtons.length === 0) createGridNodes();
+    updateGridDom();
+  }
+
+  function completePuzzle() {
+    completed = true;
+    selected = -1;
+    const mistakePenalty = Math.min(200, mistakes * 10);
+    const completionBonus = Math.max(50, 250 - mistakePenalty);
+    score += completionBonus;
+    api.setScore(score);
+    api.sound.win();
+    statusEl.textContent = `Puzzle Solved! Final Score: ${score} pts.`;
+    updateGridDom();
+    api.completeGame?.({
+      outcome: 'victory',
+      title: 'Sudoku Solved!',
+      subtitle: `Completed with ${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}.`,
+      score,
+      stats: [
+        { label: 'Difficulty', value: api.getDifficulty?.() || 'Normal' },
+        { label: 'Mistakes', value: mistakes }
+      ]
+    });
   }
 
   function placeNumber(num) {
-    if (api.isPaused?.() || selected < 0) return;
+    if (completed || api.isPaused?.() || selected < 0) return;
     const r = Math.floor(selected / 9);
     const c = selected % 9;
     if (fixed[r][c]) return;
@@ -88,7 +163,7 @@ export function mountSudoku(container, api) {
     board[r][c] = num;
     if (num === 0) {
       api.sound.click();
-      render();
+      updateGridDom();
       return;
     }
 
@@ -97,62 +172,46 @@ export function mountSudoku(container, api) {
       api.setScore(score);
       api.sound.score();
       if (board.every((row, ri) => row.every((v, ci) => v === solution[ri][ci]))) {
-        score += 250;
-        api.setScore(score);
-        api.sound.win();
-        statusEl.textContent = `Puzzle Solved! Final Score: ${score} pts.`;
+        completePuzzle();
+        return;
       }
     } else {
       mistakes += 1;
       errEl.textContent = String(mistakes);
       api.sound.hit();
     }
-    render();
-  }
-
-  function render() {
-    let html = '';
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const idx = r * 9 + c;
-        const val = board[r][c];
-        const isConflict = val !== 0 && !fixed[r][c] && val !== solution[r][c];
-        const cls = [
-          'sudoku-cell',
-          fixed[r][c] ? 'is-fixed' : '',
-          selected === idx ? 'is-selected' : '',
-          isConflict ? 'is-conflict' : '',
-          (r === 2 || r === 5) ? 'box-bottom' : ''
-        ].filter(Boolean).join(' ');
-
-        html += `<button type="button" class="${cls}" data-idx="${idx}" aria-label="Row ${r + 1} Col ${c + 1}: ${val || 'empty'}">${val || ''}</button>`;
-      }
-    }
-    gridEl.innerHTML = html;
-    gridEl.querySelectorAll('.sudoku-cell').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selected = Number(btn.getAttribute('data-idx'));
-        render();
-      });
-    });
+    updateGridDom();
   }
 
   const onKeyDown = (e) => {
-    if (api.isPaused?.()) return;
+    if (completed || api.isPaused?.()) return;
     if (e.key >= '1' && e.key <= '9') {
       placeNumber(Number(e.key));
     } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
       placeNumber(0);
+    } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      if (selected < 0) selected = 0;
+      let r = Math.floor(selected / 9);
+      let c = selected % 9;
+      if (e.key === 'ArrowUp') r = (r + 8) % 9;
+      if (e.key === 'ArrowDown') r = (r + 1) % 9;
+      if (e.key === 'ArrowLeft') c = (c + 8) % 9;
+      if (e.key === 'ArrowRight') c = (c + 1) % 9;
+      selected = r * 9 + c;
+      updateGridDom();
+      cellButtons[selected]?.focus();
     }
   };
 
   window.addEventListener('keydown', onKeyDown);
 
-  container.querySelectorAll('[data-num]').forEach((btn) => {
+  numButtons.forEach((btn) => {
     btn.addEventListener('click', () => placeNumber(Number(btn.getAttribute('data-num'))));
   });
 
-  container.querySelector('#sud-hint').addEventListener('click', () => {
+  hintBtn.addEventListener('click', () => {
+    if (completed || api.isPaused?.()) return;
     for (let i = 0; i < 81; i++) {
       const r = Math.floor(i / 9);
       const c = i % 9;
@@ -166,10 +225,10 @@ export function mountSudoku(container, api) {
 
   container.querySelector('#sud-new').addEventListener('click', () => {
     api.sound.click();
-    setup();
+    setup({ resetClock: true });
   });
 
-  setup();
+  setup({ resetClock: false });
   return {
     destroy() {
       window.removeEventListener('keydown', onKeyDown);

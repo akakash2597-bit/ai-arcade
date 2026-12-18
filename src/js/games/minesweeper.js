@@ -86,6 +86,13 @@ export function mountMinesweeper(container, api) {
       api.setScore(score);
       api.sound.win();
       statusEl.textContent = `Field Cleared! Score: ${score} pts.`;
+      api.completeGame?.({
+        outcome: 'victory',
+        title: 'Minefield Cleared!',
+        subtitle: `Swept all ${MINES} mines cleanly.`,
+        score,
+        stats: [{ label: 'Mines', value: MINES }]
+      });
     }
   }
 
@@ -93,7 +100,7 @@ export function mountMinesweeper(container, api) {
     if (revealed[r][c] || gameOver) return;
     flagged[r][c] = !flagged[r][c];
     const flagCount = flagged.flat().filter(Boolean).length;
-    leftEl.textContent = String(MINES - flagCount);
+    leftEl.textContent = String(Math.max(0, MINES - flagCount));
     api.sound.click();
     render();
   }
@@ -114,6 +121,12 @@ export function mountMinesweeper(container, api) {
       api.sound.gameOver();
       statusEl.textContent = 'Boom! Mine triggered.';
       render();
+      api.completeGame?.({
+        outcome: 'gameover',
+        title: 'Mine Detonated',
+        subtitle: 'Better luck on the next sweep!',
+        score
+      });
       return;
     }
     floodReveal(r, c);
@@ -123,36 +136,51 @@ export function mountMinesweeper(container, api) {
     render();
   }
 
-  function render() {
+  let cellNodes = [];
+  function ensureGrid() {
+    if (cellNodes.length === SIZE * SIZE) return;
     let html = '';
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
-        const isRev = revealed[r][c];
-        const isMine = isRev && mines[r][c];
-        const count = isRev && !isMine ? countAdj(r, c) : 0;
-        const label = isMine ? '💣' : (isRev ? (count || '') : (flagged[r][c] ? '🚩' : ''));
-        const bg = isMine ? 'rgba(255,46,147,0.3)' : (isRev ? 'rgba(0,240,255,0.08)' : 'rgba(255,255,255,0.06)');
-        html += `<button type="button" class="board-cell" data-r="${r}" data-c="${c}" style="background:${bg}; font-size:0.86rem;" aria-label="Cell ${r + 1},${c + 1}">${label}</button>`;
+        html += `<button type="button" class="board-cell" data-r="${r}" data-c="${c}" style="font-size:0.86rem;"></button>`;
       }
     }
     gridEl.innerHTML = html;
-
-    gridEl.querySelectorAll('.board-cell').forEach((btn) => {
+    cellNodes = [...gridEl.querySelectorAll('.board-cell')];
+    cellNodes.forEach((btn) => {
       const r = Number(btn.getAttribute('data-r'));
       const c = Number(btn.getAttribute('data-c'));
       btn.addEventListener('click', () => {
-        if (api.isPaused?.()) return;
+        if (api.isPaused?.() || gameOver) return;
         if (flagMode) toggleFlag(r, c);
         else reveal(r, c);
       });
       btn.addEventListener('contextmenu', (e) => {
         e.preventDefault();
-        if (!api.isPaused?.()) toggleFlag(r, c);
+        if (!api.isPaused?.() && !gameOver) toggleFlag(r, c);
       });
     });
   }
 
-  function reset() {
+  function render() {
+    ensureGrid();
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const btn = cellNodes[r * SIZE + c];
+        const isRev = revealed[r][c];
+        const isMine = isRev && mines[r][c];
+        const count = isRev && !isMine ? countAdj(r, c) : 0;
+        const label = isMine ? '💣' : (isRev ? (count || '') : (flagged[r][c] ? '🚩' : ''));
+        const bg = isMine ? 'rgba(255,46,147,0.3)' : (isRev ? 'rgba(0,240,255,0.08)' : 'rgba(255,255,255,0.06)');
+        btn.style.background = bg;
+        btn.textContent = String(label);
+        btn.disabled = gameOver;
+        btn.setAttribute('aria-label', `Cell ${r + 1},${c + 1}: ${label || 'hidden'}`);
+      }
+    }
+  }
+
+  function reset(resetClock = false) {
     mines = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
     revealed = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
     flagged = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
@@ -161,6 +189,7 @@ export function mountMinesweeper(container, api) {
     score = 0;
     leftEl.textContent = String(MINES);
     statusEl.textContent = 'Tap to reveal cells. Right-click or toggle Flag Mode to mark mines.';
+    if (resetClock) api.resetTimer?.();
     api.setScore(0);
     render();
   }
@@ -174,7 +203,7 @@ export function mountMinesweeper(container, api) {
 
   container.querySelector('#ms-reset').addEventListener('click', () => {
     api.sound.click();
-    reset();
+    reset(true);
   });
 
   reset();

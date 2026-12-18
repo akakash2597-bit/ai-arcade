@@ -75,8 +75,8 @@ export function mountQuantumTtt(container, api) {
 
   container.innerHTML = `
     <div class="game-toolbar">
-      <button type="button" class="mode-chip is-active" data-ai="minimax">Unbeatable Minimax</button>
-      <button type="button" class="mode-chip" data-ai="tactical">Tactical (Balanced)</button>
+      <button type="button" class="mode-chip ${mode === 'minimax' ? 'is-active' : ''}" data-ai="minimax">Unbeatable Minimax</button>
+      <button type="button" class="mode-chip ${mode === 'tactical' ? 'is-active' : ''}" data-ai="tactical">Tactical (Balanced)</button>
     </div>
 
     <div class="stage-hud" aria-live="polite">
@@ -133,6 +133,12 @@ export function mountQuantumTtt(container, api) {
       api.setScore(wins);
       api.sound.win();
       statusEl.textContent = 'You defeated the AI!';
+      api.completeGame?.({
+        outcome: 'victory',
+        title: 'AI Defeated!',
+        subtitle: `Score: ${wins} wins (${draws} draws, ${losses} losses).`,
+        score: wins
+      });
     } else if (res.winner === 'O') {
       losses += 1;
       lossesEl.textContent = String(losses);
@@ -163,6 +169,7 @@ export function mountQuantumTtt(container, api) {
       renderBoard();
 
       aiTimer = setTimeout(() => {
+        if (api.isPaused?.()) return;
         const move = bestAiMove(board, mode);
         if (move !== -1) {
           board[move] = 'O';

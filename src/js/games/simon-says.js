@@ -94,6 +94,13 @@ export function mountSimonSays(container, api) {
       api.sound.gameOver();
       playingBack = true;
       statusEl.textContent = `Pattern broken at Round ${sequence.length}! Final Score: ${score} pts.`;
+      api.completeGame?.({
+        outcome: 'gameover',
+        title: 'Sequence Broken',
+        subtitle: `Reached Round ${sequence.length}.`,
+        score,
+        stats: [{ label: 'Round', value: sequence.length }]
+      });
     }
   }
 
@@ -101,11 +108,13 @@ export function mountSimonSays(container, api) {
     clearTimers();
     sequence = [];
     score = 0;
+    api.resetTimer?.();
     api.setScore(0);
     nextRound();
   }
 
   const onKeyDown = (e) => {
+    if (api.isPaused?.()) return;
     if (['1', '2', '3', '4'].includes(e.key)) {
       handlePadInput(Number(e.key) - 1);
     }

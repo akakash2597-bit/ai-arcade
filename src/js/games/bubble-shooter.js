@@ -110,7 +110,12 @@ export function mountBubbleShooter(container, api) {
       } else if (bubbles.some((b) => b.y + R >= H - 72)) {
         running = false;
         api.sound.gameOver();
-        stage.showBanner('Cluster Overrun', `Score: ${score} pts.`);
+        api.completeGame?.({
+          outcome: 'gameover',
+          title: 'Cluster Overrun',
+          subtitle: 'Bubbles crossed the containment line.',
+          score
+        });
       }
     }
   }
@@ -165,6 +170,7 @@ export function mountBubbleShooter(container, api) {
   }
 
   const updateAim = (e) => {
+    if (api.isPaused?.()) return;
     const rect = stage.canvas.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * W;
     const py = ((e.clientY - rect.top) / rect.height) * H;

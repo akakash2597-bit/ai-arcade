@@ -139,9 +139,13 @@ export function mountCyberPong(container, api) {
       api.sound.gameOver();
       if (aiGoals >= WIN_GOALS) {
         running = false;
-        bannerTitle.textContent = 'AI Won the Set';
-        bannerDesc.textContent = `Final match score ${playerGoals} - ${aiGoals}. Score earned: ${score} pts.`;
-        banner.hidden = false;
+        api.completeGame?.({
+          outcome: 'gameover',
+          title: 'AI Won the Set',
+          subtitle: `Final match score ${playerGoals} - ${aiGoals}.`,
+          score,
+          stats: [{ label: 'Rallies', value: rallyCount }]
+        });
       } else {
         resetBall(false);
       }
@@ -152,9 +156,13 @@ export function mountCyberPong(container, api) {
       api.sound.win();
       if (playerGoals >= WIN_GOALS) {
         running = false;
-        bannerTitle.textContent = 'Victory Over Neural AI!';
-        bannerDesc.textContent = `You won ${playerGoals} - ${aiGoals} with ${score} pts!`;
-        banner.hidden = false;
+        api.completeGame?.({
+          outcome: 'victory',
+          title: 'Victory Over Neural AI!',
+          subtitle: `You won ${playerGoals} - ${aiGoals}!`,
+          score,
+          stats: [{ label: 'Rallies', value: rallyCount }]
+        });
       } else {
         resetBall(true);
       }
@@ -232,7 +240,9 @@ export function mountCyberPong(container, api) {
     playerY = Math.max(12, Math.min(H - PADDLE_H - 12, y));
   };
 
-  const onPointerMove = (e) => movePaddleToClientY(e.clientY);
+  const onPointerMove = (e) => {
+    if (!api.isPaused?.()) movePaddleToClientY(e.clientY);
+  };
   const onKeyDown = (e) => {
     if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
       e.preventDefault();

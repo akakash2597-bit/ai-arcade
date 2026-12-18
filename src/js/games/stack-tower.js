@@ -63,7 +63,13 @@ export function mountStackTower(container, api) {
       if (newW <= 2) {
         running = false;
         api.sound.gameOver();
-        stage.showBanner('Tower Toppled', `Stacked ${blocks.length - 1} floors • Score: ${score} pts.`);
+        api.completeGame?.({
+          outcome: 'gameover',
+          title: 'Tower Toppled',
+          subtitle: `Stacked ${blocks.length - 1} floors.`,
+          score,
+          stats: [{ label: 'Floors', value: blocks.length - 1 }]
+        });
         return;
       }
 
@@ -121,7 +127,11 @@ export function mountStackTower(container, api) {
     ctx.restore();
   }
 
-  const onPointer = (e) => { e.preventDefault(); dropBlock(); };
+  const onPointer = (e) => {
+    if (api.isPaused?.()) return;
+    e.preventDefault();
+    dropBlock();
+  };
   const onKeyDown = (e) => {
     if (api.isPaused?.()) return;
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown') {

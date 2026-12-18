@@ -109,6 +109,13 @@ export function mountMemoryMatrix(container, api) {
         api.setScore(score);
         api.sound.win();
         statusEl.textContent = `Matrix decoded in ${moves} moves! (+${efficiencyBonus} efficiency bonus)`;
+        api.completeGame?.({
+          outcome: 'victory',
+          title: 'Matrix Decoded!',
+          subtitle: `Matched all 8 pairs in ${moves} moves.`,
+          score,
+          stats: [{ label: 'Moves', value: moves }, { label: 'Bonus', value: `+${efficiencyBonus}` }]
+        });
       }
     } else {
       locked = true;

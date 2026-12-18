@@ -13,6 +13,7 @@ export function mountColorSort(container, api) {
   let history = [];
   let level = 1;
   let score = api.initialScore || 0;
+  let levelTimer = null;
 
   container.innerHTML = `
     <div class="game-toolbar">
@@ -82,8 +83,19 @@ export function mountColorSort(container, api) {
         lvlEl.textContent = String(level);
         api.setScore(score);
         api.sound.win();
-        statusEl.textContent = `Level Cleared! Loading Level ${level}...`;
-        setTimeout(() => setupLevel(), 650);
+        if (level > 3) {
+          statusEl.textContent = `All 3 Stages Sorted! Score: ${score} pts.`;
+          api.completeGame?.({
+            outcome: 'victory',
+            title: 'Color Master!',
+            subtitle: 'Sorted 3 multi-tube stages cleanly.',
+            score,
+            stats: [{ label: 'Stages', value: 3 }]
+          });
+        } else {
+          statusEl.textContent = `Level Cleared! Loading Level ${level}...`;
+          levelTimer = setTimeout(() => setupLevel(), 650);
+        }
       }
     } else {
       selected = tubes[idx].length > 0 ? idx : -1;
@@ -123,5 +135,9 @@ export function mountColorSort(container, api) {
   });
 
   setupLevel();
-  return { destroy() {} };
+  return {
+    destroy() {
+      clearTimeout(levelTimer);
+    }
+  };
 }

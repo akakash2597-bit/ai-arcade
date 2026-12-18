@@ -380,6 +380,11 @@ const stage = new GameStage({
   dialogEl: els.dialog,
   rootEl: els.stageRoot,
   gameLoaders: GAME_LOADERS,
+  getRandomGame: (excludeId) => {
+    const pool = GAMES.filter((g) => g.id !== excludeId);
+    return pool[Math.floor(Math.random() * pool.length)] || GAMES[0];
+  },
+  onLaunchGame: (id) => launchGame(id),
   onOpenSettings: () => settingsModal.open(),
   onToggleFavorite: handleToggleFavorite,
   onScoreUpdated: (info) => {
@@ -415,7 +420,8 @@ function launchGame(gameId, targetChallengeScore = null) {
   trackEvent('game_launch', { gameId: game.id });
   recordRecentlyPlayed(game);
   notifyAchievements();
-  refreshDynamicSections();
+  // Defer full background DOM rebuild until stage closes; update only Continue Playing cleanly
+  renderRecent();
   history.replaceState(null, '', `#play/${game.id}`);
   stage.open(game);
   if (targetChallengeScore !== null && targetChallengeScore > 0) {
@@ -473,8 +479,10 @@ renderAll();
 
 // Keyboard Shortcuts (Ctrl+K, /, Esc, Pause)
 window.addEventListener('keydown', (e) => {
+  const activeTag = document.activeElement?.tagName;
   if (els.dialog.open) {
-    if (e.key === 'p') {
+    // Never hijack 'p' while user is typing in an input inside a game (e.g., Typing Speed Test)
+    if (e.key.toLowerCase() === 'p' && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
       stage.setPaused(!stage.paused);
     }
     return;

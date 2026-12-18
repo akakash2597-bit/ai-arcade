@@ -82,15 +82,31 @@ export function mountReversi(container, api) {
     if (p > a) {
       api.sound.win();
       statusEl.textContent = `Victory! You won ${p} to ${a}.`;
+      api.completeGame?.({
+        outcome: 'victory',
+        title: 'Reversi Victory!',
+        subtitle: `Outflanked AI ${p} to ${a}.`,
+        score: p * 10,
+        stats: [{ label: 'You', value: p }, { label: 'AI', value: a }]
+      });
     } else if (a > p) {
       api.sound.gameOver();
       statusEl.textContent = `AI won ${a} to ${p}.`;
+      api.completeGame?.({
+        outcome: 'gameover',
+        title: 'AI Won the Board',
+        subtitle: `Final disc count: ${p} - ${a}.`,
+        score: p * 10,
+        stats: [{ label: 'You', value: p }, { label: 'AI', value: a }]
+      });
     } else {
       statusEl.textContent = `Draw ${p} - ${a}!`;
+      api.completeGame?.({ outcome: 'complete', title: 'Draw Match', subtitle: `Tied at ${p} discs each.`, score: p * 10 });
     }
   }
 
   function runAiTurn() {
+    if (api.isPaused?.()) return;
     const aiMoves = validMovesFor('A');
     if (aiMoves.length === 0) {
       if (validMovesFor('P').length === 0) { finishGame(); return; }

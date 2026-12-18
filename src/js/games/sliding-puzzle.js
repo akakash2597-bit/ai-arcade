@@ -65,6 +65,13 @@ export function mountSlidingPuzzle(container, api) {
       api.setScore(pts);
       api.sound.win();
       statusEl.textContent = `Puzzle Solved in ${moves} moves! Score: ${pts} pts.`;
+      api.completeGame?.({
+        outcome: 'victory',
+        title: '15-Puzzle Solved!',
+        subtitle: `Ordered all tiles in ${moves} moves.`,
+        score: pts,
+        stats: [{ label: 'Moves', value: moves }]
+      });
     }
     render();
   }
@@ -79,23 +86,27 @@ export function mountSlidingPuzzle(container, api) {
     if (dir === 'right' && c > 0) slideIndex(r * 4 + c - 1);
   }
 
+  let tileNodes = [];
   function render() {
-    boardEl.innerHTML = tiles.map((v, i) => `
-      <button
-        type="button"
-        class="tile-2048"
-        data-idx="${i}"
-        style="background:${v === 0 ? 'transparent' : (v === i + 1 ? 'rgba(16,185,129,0.22)' : 'rgba(0,240,255,0.14)')}; border-color:${v === 0 ? 'transparent' : 'rgba(255,255,255,0.14)'};"
-        ${v === 0 ? 'disabled aria-label="Empty slot"' : `aria-label="Tile ${v}"`}
-      >${v || ''}</button>
-    `).join('');
-
-    boardEl.querySelectorAll('[data-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => slideIndex(Number(btn.getAttribute('data-idx'))));
+    if (tileNodes.length !== 16) {
+      boardEl.innerHTML = tiles.map((_, i) => `<button type="button" class="tile-2048" data-idx="${i}"></button>`).join('');
+      tileNodes = [...boardEl.querySelectorAll('[data-idx]')];
+      tileNodes.forEach((btn) => {
+        btn.addEventListener('click', () => slideIndex(Number(btn.getAttribute('data-idx'))));
+      });
+    }
+    tiles.forEach((v, i) => {
+      const btn = tileNodes[i];
+      btn.style.background = v === 0 ? 'transparent' : (v === i + 1 ? 'rgba(16,185,129,0.22)' : 'rgba(0,240,255,0.14)');
+      btn.style.borderColor = v === 0 ? 'transparent' : 'rgba(255,255,255,0.14)';
+      btn.textContent = v ? String(v) : '';
+      btn.disabled = v === 0 || solved;
+      btn.setAttribute('aria-label', v === 0 ? 'Empty slot' : `Tile ${v}`);
     });
   }
 
   const onKeyDown = (e) => {
+    if (solved || api.isPaused?.()) return;
     const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
     if (map[e.code]) {
       e.preventDefault();

@@ -96,6 +96,13 @@ export function mountReactionTest(container, api) {
         pad.style.borderColor = '#00f0ff';
         titleEl.textContent = `Avg: ${avg} ms`;
         subEl.textContent = `Score: ${score} pts • Tap to run another 5-round benchmark.`;
+        api.completeGame?.({
+          outcome: 'victory',
+          title: 'Benchmark Complete!',
+          subtitle: `5-round average reaction time: ${avg} ms.`,
+          score,
+          stats: [{ label: 'Avg Reaction', value: `${avg} ms` }, { label: 'Best Hit', value: `${Math.min(...results)} ms` }]
+        });
       } else {
         phase = 'idle';
         pad.style.background = 'rgba(0, 240, 255, 0.16)';

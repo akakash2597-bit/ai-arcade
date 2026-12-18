@@ -95,6 +95,13 @@ export function mountNumberMerge(container, api) {
     if (!hasAnyGroup()) {
       api.sound.gameOver();
       statusEl.textContent = `No mergeable pairs left! Final Score: ${score} pts.`;
+      api.completeGame?.({
+        outcome: 'complete',
+        title: 'Board Maxed Out!',
+        subtitle: `Highest merged tile: ${maxTile}.`,
+        score,
+        stats: [{ label: 'Max Tile', value: maxTile }]
+      });
     }
   }
 

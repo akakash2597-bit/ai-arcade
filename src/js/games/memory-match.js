@@ -104,6 +104,13 @@ export function mountMemoryMatch(container, api) {
       locked = true;
       api.sound.gameOver();
       statusEl.textContent = `Time Up! Reached Stage ${stageNum} • Score: ${score} pts.`;
+      api.completeGame?.({
+        outcome: 'complete',
+        title: 'Memory Rush Complete!',
+        subtitle: `Cleared through Stage ${stageNum}.`,
+        score,
+        stats: [{ label: 'Stage', value: stageNum }]
+      });
     }
   }, 1000);
 

@@ -75,7 +75,13 @@ export function mountReflexPulse(container, api) {
       : 0;
     api.sound.win();
     summaryEl.textContent = `Hits: ${hits} • Final Score: ${score} pts • Avg Reaction: ${avg || '--'} ms`;
-    banner.hidden = false;
+    api.completeGame?.({
+      outcome: 'complete',
+      title: 'Calibration Complete',
+      subtitle: `${hits} hits with ${avg || '--'} ms average reaction speed.`,
+      score,
+      stats: [{ label: 'Hits', value: hits }, { label: 'Avg ms', value: avg || '--' }]
+    });
   }
 
   function startSession() {
@@ -106,7 +112,7 @@ export function mountReflexPulse(container, api) {
 
   target.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    if (!running) return;
+    if (!running || api.isPaused?.()) return;
     const rt = Math.round(performance.now() - targetSpawnedAt);
     reactionSamples.push(rt);
     hits += 1;
@@ -123,7 +129,7 @@ export function mountReflexPulse(container, api) {
   });
 
   arena.addEventListener('pointerdown', (e) => {
-    if (!running || e.target === target) return;
+    if (!running || api.isPaused?.() || e.target === target) return;
     streak = 0;
     streakEl.textContent = '0x';
     api.sound.hit();

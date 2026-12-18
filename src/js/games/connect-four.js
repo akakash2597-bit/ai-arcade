@@ -93,18 +93,26 @@ export function mountConnectFour(container, api) {
       api.setScore(wins);
       api.sound.win();
       statusEl.textContent = 'Connect Four! You defeated the AI!';
+      api.completeGame?.({
+        outcome: 'victory',
+        title: 'Connect Four Victory!',
+        subtitle: 'You connected 4 discs before the AI.',
+        score: wins
+      });
       return;
     }
 
     if (board[0].every(Boolean)) {
       locked = true;
       statusEl.textContent = 'Draw! Board full.';
+      api.completeGame?.({ outcome: 'complete', title: 'Draw Match', subtitle: 'Board filled with no 4-in-a-row.', score: wins });
       return;
     }
 
     locked = true;
     statusEl.textContent = 'AI thinking...';
     aiTimer = setTimeout(() => {
+      if (api.isPaused?.()) return;
       const aiCol = pickAiColumn();
       if (aiCol !== -1) {
         const aiRow = getAvailableRow(aiCol);
@@ -115,8 +123,10 @@ export function mountConnectFour(container, api) {
       if (checkWinner('O')) {
         api.sound.gameOver();
         statusEl.textContent = 'AI connected four! Try again.';
+        api.completeGame?.({ outcome: 'gameover', title: 'AI Connected Four', subtitle: 'Block diagonal threats earlier next round!', score: wins });
       } else if (board[0].every(Boolean)) {
         statusEl.textContent = 'Draw! Board full.';
+        api.completeGame?.({ outcome: 'complete', title: 'Draw Match', subtitle: 'Board filled cleanly.', score: wins });
       } else {
         locked = false;
         statusEl.textContent = 'Your turn (Cyan).';

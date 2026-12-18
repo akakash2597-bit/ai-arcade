@@ -90,7 +90,13 @@ export function mountSpaceInvaders(container, api) {
       if (a.y + a.h >= H - 48) {
         running = false;
         api.sound.gameOver();
-        stage.showBanner('Invaders Landed', `Reached Wave ${wave} • Score: ${score} pts.`);
+        api.completeGame?.({
+          outcome: 'gameover',
+          title: 'Invaders Landed',
+          subtitle: `Defended through Wave ${wave}.`,
+          score,
+          stats: [{ label: 'Wave', value: wave }]
+        });
         return;
       }
     }
@@ -117,7 +123,13 @@ export function mountSpaceInvaders(container, api) {
         if (lives <= 0) {
           running = false;
           api.sound.gameOver();
-          stage.showBanner('Ship Destroyed', `Wave ${wave} • Score: ${score} pts.`);
+          api.completeGame?.({
+            outcome: 'gameover',
+            title: 'Ship Destroyed',
+            subtitle: `Defended through Wave ${wave}.`,
+            score,
+            stats: [{ label: 'Wave', value: wave }]
+          });
           return;
         }
         api.sound.hit();
@@ -181,6 +193,7 @@ export function mountSpaceInvaders(container, api) {
   }
 
   const onPointer = (e) => {
+    if (api.isPaused?.()) return;
     const rect = stage.canvas.getBoundingClientRect();
     shipX = Math.max(24, Math.min(W - 24, ((e.clientX - rect.left) / rect.width) * W));
   };

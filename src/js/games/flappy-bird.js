@@ -52,7 +52,13 @@ export function mountFlappyBird(container, api) {
   function crash() {
     running = false;
     api.sound.gameOver();
-    stage.showBanner('Drone Down', `Cleared ${score} gates.`);
+    api.completeGame?.({
+      outcome: 'gameover',
+      title: 'Drone Down',
+      subtitle: `Cleared ${score} cyber gates.`,
+      score,
+      stats: [{ label: 'Gates', value: score }]
+    });
   }
 
   function update(dt) {
@@ -129,7 +135,11 @@ export function mountFlappyBird(container, api) {
     }
   }
 
-  const onPointer = (e) => { e.preventDefault(); flap(); };
+  const onPointer = (e) => {
+    if (api.isPaused?.()) return;
+    e.preventDefault();
+    flap();
+  };
   const onKeyDown = (e) => {
     if (api.isPaused?.()) return;
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {

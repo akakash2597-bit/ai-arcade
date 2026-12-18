@@ -79,12 +79,14 @@ export function mountCheckers(container, api) {
   }
 
   function aiTurn() {
+    if (api.isPaused?.()) return;
     const options = allMovesFor('A');
     if (options.length === 0) {
       score += 150;
       api.setScore(score);
       api.sound.win();
       statusEl.textContent = `You Won! Final Score: ${score} pts.`;
+      api.completeGame?.({ outcome: 'victory', title: 'Checkers Victory!', subtitle: 'AI has no remaining moves.', score });
       return;
     }
     options.sort((a, b) => (b.move.capR !== -1 ? 1 : 0) - (a.move.capR !== -1 ? 1 : 0));
@@ -97,6 +99,7 @@ export function mountCheckers(container, api) {
       locked = true;
       api.sound.gameOver();
       statusEl.textContent = 'AI captured your remaining moves.';
+      api.completeGame?.({ outcome: 'gameover', title: 'Out of Moves', subtitle: 'AI blocked your remaining pieces.', score });
     } else {
       statusEl.textContent = 'Your turn (Cyan).';
     }
@@ -120,6 +123,7 @@ export function mountCheckers(container, api) {
         api.setScore(score);
         api.sound.win();
         statusEl.textContent = `Victory! Score: ${score} pts.`;
+        api.completeGame?.({ outcome: 'victory', title: 'Checkers Victory!', subtitle: 'Captured all AI mobility!', score });
         return;
       }
 

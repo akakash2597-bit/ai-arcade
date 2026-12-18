@@ -189,8 +189,17 @@ export function getProfile() {
     avatar: stored?.avatar || '🤖',
     totalGamesPlayed: Number(stored?.totalGamesPlayed || 0),
     totalPlaySeconds: Number(stored?.totalPlaySeconds || 0),
+    xp: Number(stored?.xp || 0),
     favorites: Array.isArray(stored?.favorites) ? stored.favorites : []
   };
+}
+
+export function addPlayerXp(xpDelta) {
+  const clean = Math.max(0, Math.floor(Number(xpDelta) || 0));
+  const profile = getProfile();
+  profile.xp = (profile.xp || 0) + clean;
+  writeJson(KEYS.PROFILE, profile);
+  return profile.xp;
 }
 
 export function updateProfile(patch) {
